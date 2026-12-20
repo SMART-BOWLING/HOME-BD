@@ -942,7 +942,6 @@ function dedupeOutages(list) {
   });
   return [...map.values()].sort((a, b) => a.start - b.start);
 }
-// Склеивает куски одного отключения, разрезанные по границе дня
 function stitchOutages(list) {
   const sorted = dedupeOutages(list);
   const result = [];
@@ -1119,14 +1118,34 @@ function syncDatePickUI() {
   else { const [y, m, d] = key.split('-'); label.textContent = d + '.' + m; }
 }
 
-function setSelectedByKey(key) {
+async function setSelectedByKey(key) {
   selectedDateKey = key || null;
   if (selectedDateKey) {
     let found = -1;
     for (let i = 0; i < WINDOW_COUNT; i++) {
       if (dateKeyOf(dayFor(i).dayStart) === selectedDateKey) { found = i; break; }
     }
-    if (found !== -1) selectedIndex = found;
+    if (found !== -1) {
+      selectedIndex = found;
+    } else {
+      // Дата за пределами окна — догружаем с сервера
+      selectedIndex = -1;
+      const ds = dateKeyToDayStart(selectedDateKey);
+      const nextKey = dateKeyOf(ds + DAY_MS);
+      const nextDs = dateKeyToDayStart(nextKey);
+      const now = nowMs();
+      try {
+        const dayData = await fetchDayData(ds, nextDs, now);
+        if (dayData && payload) {
+          payload.days = payload.days || [];
+          payload.days = payload.days.filter(d => d.dayStart !== ds);
+          payload.days.push(dayData);
+          if (Array.isArray(dayData.outages)) mergeOutagesIntoCache(dayData.outages);
+        }
+      } catch (e) {
+        console.warn('Не удалось загрузить день', selectedDateKey, e);
+      }
+    }
   } else {
     selectedIndex = WINDOW_COUNT - 1;
   }
@@ -1197,7 +1216,7 @@ function getRange() {
     source = 'server';
   }
 
-  if (source === 'none' && !payload) {
+  if (source === 'none') {
     const cached = outagesFromCache(d.dayStart, d.dayEnd);
     if (cached.length) { outages = cached; source = 'cache'; }
     else {
@@ -1460,8 +1479,6 @@ function updateAnalyticsFirstRecord(result) {
   analyticsDatabaseEmpty = empty;
   try { localStorage.setItem(analyticsFirstKey,JSON.stringify({first,empty})); } catch (_) {}
 }
-// Read the older server history once per loaded window. Keep this independent
-// of the regular feed so the home screen isn't delayed by historical pagination.
 async function loadAnalyticsArchive() {
   if (!analyticsMode || !payload || !Number.isFinite(analyticsFirstRecord) || analyticsDatabaseEmpty || analyticsArchiveLoading) return;
   const first = analyticsFirstRecord;
@@ -1485,8 +1502,6 @@ async function loadAnalyticsArchive() {
     } finally { clearTimeout(timer); }
   }
   try {
-    // Only older timestamps, then the first timestamp at/after the boundary
-    // to establish whether a gap crossing midnight really extends into it.
     const endISO=new Date(boundary).toISOString();
     const observations=[];
     let cursor=new Date(first-1).toISOString();
@@ -1580,7 +1595,6 @@ function analyticsSwitch(cls, choices, current, onChange) {
   });
   return group;
 }
-// Объединяем интервалы, не считая повторно кеш и ответ сервера.
 function analyticsMerge(list) {
   const sorted = list.filter(o => Number.isFinite(o.start) && Number.isFinite(o.end) && o.end > o.start)
     .sort((a,b) => a.start - b.start || a.end - b.end);
@@ -1759,7 +1773,6 @@ function renderAnalytics(resetScroll=false) {
     if(key>=from&&key<=today){ dayRecord(key); monthRecord(key.slice(0,7)); }
   }
   for(const o of data){
-    // Число отключений относится ко времени начала, длительность — к фактическому периоду.
     if(o.originalStart>=periodStart){
       const key=analyticsKey(o.originalStart);
       dayRecord(key).count++;
@@ -1770,7 +1783,6 @@ function renderAnalytics(resetScroll=false) {
       const p=analyticsParts(t);
       const key=p.year+'-'+p.month+'-'+p.day;
       const hour=Number(p.hour);
-      // Реальные часовые границы, в том числе повторяющийся час при смене времени.
       const tsNext=t+3600000-(Number(p.minute)*60000+new Date(t).getUTCSeconds()*1000+new Date(t).getUTCMilliseconds());
       const e=Math.min(o.end,tsNext);
       const mins=(e-t)/60000;
@@ -1902,6 +1914,54 @@ function reportPowerError(error) {
   updateBlurState();
   render();
   startFastProbe();
+}
+
+// Загружает данные за конкретный день (dayStart..dayEnd) с сервера
+async function fetchDayData(dayStart, dayEnd, now) {
+  const headers = { apikey: SUPABASE_KEY };
+  const base = { select: 'device_time', device_id: 'eq.' + DEVICE_ID };
+  const rows = [];
+  try {
+    const res = await fetch(POWER_API_URL + '?' + new URLSearchParams({
+      ...base, device_time: 'lt.' + new Date(dayStart).toISOString(),
+      order: 'device_time.desc', limit: 1
+    }), { headers, cache: 'no-store' });
+    if (res.ok) rows.push(...await res.json());
+  } catch (_) {}
+  let cursor = new Date(dayStart - 1).toISOString();
+  const endISO = new Date(dayEnd).toISOString();
+  while (true) {
+    const res = await fetch(POWER_API_URL + '?' + new URLSearchParams({
+      ...base, device_time: 'gt.' + cursor + ',lt.' + endISO,
+      order: 'device_time.asc', limit: 1000
+    }), { headers, cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const page = await res.json();
+    if (!page.length) break;
+    rows.push(...page);
+    const next = page[page.length - 1].device_time;
+    if (next === cursor) break;
+    cursor = next;
+  }
+  const times = [...new Set(rows.map(r => Date.parse(r.device_time))
+    .filter(t => Number.isFinite(t) && t <= now))].sort((a, b) => a - b);
+  if (!times.length) return null;
+  const gaps = [];
+  for (let i = 1; i < times.length; i++) {
+    if (times[i] - times[i - 1] > 90000)
+      gaps.push({ start: times[i - 1] + 60000, end: times[i], current: false });
+  }
+  const last = times[times.length - 1];
+  if (now - last > 90000 && last < dayEnd)
+    gaps.push({ start: last + 60000, end: Math.min(now, dayEnd), current: true });
+  const knownFrom = Math.max(dayStart, times[0]);
+  const outages = gaps
+    .filter(o => o.end > dayStart && o.start < dayEnd)
+    .map(o => {
+      const s = Math.max(o.start, dayStart), e = Math.min(o.end, dayEnd);
+      return { start: s, end: e, dur: (e - s) / 60000, current: o.current && e === now };
+    });
+  return { dayStart, dayEnd, knownFrom, outages };
 }
 
 async function refreshPowerData() {
