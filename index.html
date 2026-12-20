@@ -693,7 +693,7 @@ body.analytics-mode #analyticsPage { display: flex; }
 .analytics-summary .summary-value { font-size: 22px; }
 .analytics-summary .summary-label { margin-top: 4px; }
 
-/* ==== БАРЫ: единая ширина подписи и значения для всего списка ==== */
+/* ==== БАРЫ ==== */
 .bar-list {
   display: flex;
   flex-direction: column;
@@ -754,16 +754,16 @@ body.is-off .bar-row .bar-fill {
 .bar-row.bar-top .bar-label { color: var(--text); font-weight: 800; }
 
 .bar-row.bar-two-line {
-  grid-template-columns: minmax(0, 1fr) var(--val-w);
+  grid-template-columns: minmax(0, 1fr) minmax(56px, auto);
   grid-template-areas: "label value" "track track";
   gap: 4px 10px;
 }
 .bar-row.bar-two-line .bar-label {
   grid-area: label;
   white-space: normal;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.25;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.3;
   font-size: 12px;
   color: var(--text);
   font-weight: 650;
@@ -774,6 +774,7 @@ body.is-off .bar-row .bar-fill {
   grid-area: value;
   font-size: 13px;
   text-align: right;
+  white-space: nowrap;
 }
 .bar-row.bar-two-line .bar-track {
   grid-area: track;
@@ -799,7 +800,7 @@ body.is-off .bar-row .bar-fill {
   .bar-row .bar-track { height: 18px; }
   .bar-row .bar-label { font-size: 11px; }
   .bar-row .bar-value { font-size: 11px; }
-  .bar-row.bar-two-line { grid-template-columns: minmax(0, 1fr) var(--val-w); }
+  .bar-row.bar-two-line { grid-template-columns: minmax(0, 1fr) minmax(50px, auto); }
   .bar-row.bar-two-line .bar-label { font-size: 11px; }
   .bar-row.bar-two-line .bar-value { font-size: 12px; }
 }
@@ -812,7 +813,9 @@ body.is-off .bar-row .bar-fill {
   }
   .bar-row .bar-label { font-size: 10px; }
   .bar-row .bar-value { font-size: 10px; }
-  .bar-row.bar-two-line { grid-template-columns: minmax(0, 1fr) var(--val-w); }
+  .bar-row.bar-two-line { grid-template-columns: minmax(0, 1fr) minmax(44px, auto); }
+  .bar-row.bar-two-line .bar-label { font-size: 10px; }
+  .bar-row.bar-two-line .bar-value { font-size: 11px; }
   .analytics-summary .summary-value { font-size: 16px; }
   .analytics-summary .summary-label { font-size: 9px; }
   .analytics-card { padding: 14px; }
@@ -1561,14 +1564,16 @@ function buildBarList(rows) {
   let maxLabelChars = 0;
   let maxValueChars = 0;
   rows.forEach(r => {
-    if (!r.twoLine) {
-      if (r.label && r.label.length > maxLabelChars) maxLabelChars = r.label.length;
+    if (!r.twoLine && r.label && r.label.length > maxLabelChars) {
+      maxLabelChars = r.label.length;
     }
-    if (r.valueText && r.valueText.length > maxValueChars) maxValueChars = r.valueText.length;
+    if (r.valueText && r.valueText.length > maxValueChars) {
+      maxValueChars = r.valueText.length;
+    }
   });
 
   const lblPx = Math.max(40, Math.ceil(maxLabelChars * 6.6) + 6);
-  const valPx = Math.max(48, Math.ceil(maxValueChars * 6.8) + 8);
+  const valPx = Math.max(56, Math.ceil(maxValueChars * 6.8) + 10);
 
   list.style.setProperty('--lbl-w', lblPx + 'px');
   list.style.setProperty('--val-w', valPx + 'px');
@@ -1594,6 +1599,8 @@ function renderAnalytics() {
     analyticsPage.appendChild(card);
     return;
   }
+
+  const now = nowMs();
 
   const totalCount = all.length;
   const totalMin = all.reduce((s, o) => s + (o.dur || 0), 0);
@@ -1641,11 +1648,23 @@ function renderAnalytics() {
     analyticsPage.appendChild(card);
   }
 
-  // ---- По часам суток ----
+  // ---- По часам суток (распределяем через полночь) ----
   const byHour = new Array(24).fill(0);
   all.forEach(o => {
-    const d = new Date(o.start);
-    byHour[d.getHours()] += (o.dur || 0);
+    const start = o.start;
+    const end = o.end || o.start + (o.dur || 0) * 60000;
+    const limit = o.current ? Math.min(end, now) : end;
+    let t = start;
+    while (t < limit) {
+      const d = new Date(t);
+      const hour = d.getHours();
+      const nextHour = new Date(d);
+      nextHour.setMinutes(0, 0, 0);
+      nextHour.setHours(hour + 1);
+      const segEnd = Math.min(limit, nextHour.getTime());
+      byHour[hour] += (segEnd - t) / 60000;
+      t = segEnd;
+    }
   });
   const maxHour = Math.max(...byHour);
   if (maxHour > 0) {
@@ -1667,11 +1686,22 @@ function renderAnalytics() {
     analyticsPage.appendChild(card);
   }
 
-  // ---- По дням недели ----
+  // ---- По дням недели (распределяем через полночь) ----
   const byWd = new Array(7).fill(0);
   all.forEach(o => {
-    const d = new Date(o.start);
-    byWd[d.getDay()] += (o.dur || 0);
+    const start = o.start;
+    const end = o.end || o.start + (o.dur || 0) * 60000;
+    const limit = o.current ? Math.min(end, now) : end;
+    let t = start;
+    while (t < limit) {
+      const d = new Date(t);
+      const wd = d.getDay();
+      const nextDay = new Date(d);
+      nextDay.setHours(24, 0, 0, 0);
+      const segEnd = Math.min(limit, nextDay.getTime());
+      byWd[wd] += (segEnd - t) / 60000;
+      t = segEnd;
+    }
   });
   const maxWd = Math.max(...byWd);
   if (maxWd > 0) {
@@ -1693,7 +1723,7 @@ function renderAnalytics() {
     analyticsPage.appendChild(card);
   }
 
-  // ---- Топ-5 ----
+  // ---- Топ-5 самых долгих (полная длительность, с переходом через полночь) ----
   const top5 = [...all].sort((a, b) => (b.dur || 0) - (a.dur || 0)).slice(0, 5);
   if (top5.length) {
     const card = document.createElement('section');
@@ -1701,13 +1731,20 @@ function renderAnalytics() {
     card.innerHTML = '<h3>ТОП-5 САМЫХ ДОЛГИХ ОТКЛЮЧЕНИЙ</h3>';
     const maxDur = top5[0].dur || 1;
     const rows = top5.map((o, i) => {
-      const d = new Date(o.start);
-      const dateStr = d.toLocaleDateString('ru-RU', {
+      const startTs = o.start;
+      const endTs = o.current ? now : (o.end || o.start + (o.dur || 0) * 60000);
+      const d1 = new Date(startTs);
+      const d2 = new Date(endTs);
+      const dateStr = d1.toLocaleDateString('ru-RU', {
         timeZone: 'Europe/Kyiv', day: '2-digit', month: '2-digit', year: '2-digit'
       });
-      const startStr = timeFormat(o.start);
-      const endStr = o.current ? 'сейчас' : timeFormat(o.end);
-      const label = (i + 1) + '. ' + dateStr + ' · ' + startStr + '–' + endStr;
+      const startStr = timeFormat(startTs);
+      const endStr = o.current ? 'сейчас' : timeFormat(endTs);
+      const crossDay = dateKeyOf(startTs) !== dateKeyOf(endTs) && !o.current;
+      const endLabel = crossDay
+        ? d2.toLocaleDateString('ru-RU', { timeZone: 'Europe/Kyiv', day: '2-digit', month: '2-digit' }) + ' ' + endStr
+        : endStr;
+      const label = (i + 1) + '. ' + dateStr + ' · ' + startStr + '–' + endLabel;
       return {
         label,
         valueText: fmtDur(o.dur || 0),
