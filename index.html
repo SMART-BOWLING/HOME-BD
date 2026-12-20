@@ -216,6 +216,101 @@ main.is-loading .dash-card::after { opacity: 1; }
 .status.off .status-title { color: #8a8f98; }
 body.is-off .status.off .status-title { color: var(--bad); }
 
+/* ==== КНОПКИ В ШАПКЕ ==== */
+.head-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--panel-edge);
+  background: var(--panel);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color .25s ease, background .25s ease, border-color .25s ease;
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 0 0 auto;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+.head-btn:hover { color: var(--text); }
+.head-btn.is-active {
+  color: var(--text);
+  border-color: var(--muted);
+  background: var(--hair);
+}
+.head-btn svg { width: 15px; height: 15px; flex: 0 0 15px; }
+
+#backBtn { display: none; }
+body.analytics-mode #backBtn { display: inline-flex; }
+body.analytics-mode #analysisBtn { display: none; }
+body.analytics-mode .date-pick { display: none; }
+
+/* Кнопка выбора даты */
+.date-pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--panel-edge);
+  background: var(--panel);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  overflow: hidden;
+  transition: color .25s ease, background .25s ease, border-color .25s ease;
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 0 0 auto;
+}
+.date-pick svg { width: 16px; height: 16px; flex: 0 0 16px; }
+.date-pick:hover { color: var(--text); }
+.date-pick.is-active { color: var(--text); border-color: var(--muted); }
+.date-pick-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  font-size: 16px;
+  background: transparent;
+  color: transparent;
+}
+.date-pick-input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.date-pick-label { white-space: nowrap; line-height: 1; }
+
+@media (max-width: 720px) {
+  .status-left {
+    flex-wrap: nowrap;
+    width: 100%;
+  }
+  .status-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .head-btn { padding: 6px 10px; font-size: 11px; }
+  .date-pick { margin-left: 0; padding: 6px 10px; font-size: 11px; }
+  body.analytics-mode .date-pick { display: none; }
+}
+/* ==== /КНОПКИ ==== */
+
 .day-switch {
   display: inline-flex;
   gap: 2px;
@@ -256,6 +351,8 @@ body.is-off .status.off .status-title { color: var(--bad); }
   font-weight: 800;
 }
 body.is-off .day-btn.is-active { background: rgba(255,255,255,.85); }
+
+body.analytics-mode .day-switch { display: none; }
 
 .section-title { margin-bottom: 18px; }
 .section-title h2 { font-size: 11px; font-weight: 750; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
@@ -315,19 +412,41 @@ body.is-off .future-mask::after {
 .future-mask.no-data::before { display: none; }
 .future-mask::before { display: none; }
 
-.ticks { position: relative; height: 19px; margin-top: 9px; }
+/* Шкала времени: чёткие границы */
+.ticks {
+  position: relative;
+  height: 19px;
+  margin-top: 9px;
+  width: 100%;
+}
 .tick {
   position: absolute;
-  transform: translateX(-50%);
+  top: 0;
   font-size: 10px;
   color: var(--muted);
   font-weight: 550;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  transform: translateX(-50%);
+  line-height: 1;
 }
 .tick.major { color: var(--text); font-weight: 750; }
-.tick.edge-start { transform: translateX(-50%); }
-.tick.edge-end   { transform: translateX(-50%); }
+.tick.edge-start {
+  transform: none;
+  left: 0 !important;
+  text-align: left;
+  padding-left: 1px;
+}
+.tick.edge-end {
+  transform: none;
+  left: auto !important;
+  right: 0;
+  text-align: right;
+  padding-right: 1px;
+}
+@media (max-width: 420px) {
+  .tick.edge-start, .tick.edge-end { display: none; }
+}
 
 .legend { display: flex; flex-wrap: wrap; gap: 17px; margin-top: 18px; color: var(--muted); font-size: 11px; }
 .legend span { display: flex; align-items: center; gap: 7px; }
@@ -515,25 +634,184 @@ body.is-on .dust { opacity: 1; }
   .dash-card::after { animation: none; }
 }
 
-/* ===== Кнопка включения уведомлений ===== */
-#enableNotifications {
-  position: fixed;
-  bottom: max(20px, env(safe-area-inset-bottom, 20px));
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 999;
-  padding: 12px 24px;
-  border-radius: 999px;
-  background: #16181d;
-  color: #fff;
-  border: none;
-  font-size: 14px;
-  font-weight: 650;
-  cursor: pointer;
-  box-shadow: 0 6px 22px rgba(0,0,0,.25);
-  touch-action: manipulation;
+/* ============================================================
+   СТРАНИЦЫ: СЕГОДНЯ / АНАЛИТИКА
+   ============================================================ */
+#dashboardSections {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1 1 auto;
+  min-height: 0;
 }
-#enableNotifications:active { transform: translateX(-50%) scale(.97); }
+#analyticsPage {
+  display: none;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120,120,130,.35) transparent;
+}
+#analyticsPage::-webkit-scrollbar { width: 6px; }
+#analyticsPage::-webkit-scrollbar-thumb {
+  background: rgba(120,120,130,.30);
+  border-radius: 999px;
+}
+
+body.analytics-mode #dashboardSections { display: none; }
+body.analytics-mode #analyticsPage { display: flex; }
+
+.analytics-card {
+  background: var(--panel);
+  border: 1px solid var(--panel-edge);
+  border-radius: 18px;
+  padding: 20px 22px;
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
+  flex: 0 0 auto;
+  overflow: hidden;
+}
+.analytics-card h3 {
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+
+.analytics-summary {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px 10px;
+}
+.analytics-summary .summary-item { text-align: left; }
+.analytics-summary .summary-value { font-size: 22px; }
+.analytics-summary .summary-label { margin-top: 4px; }
+
+/* ==== БАРЫ: устойчивая сетка, значение не вылезает ==== */
+.bar-list { display: flex; flex-direction: column; gap: 12px; }
+.bar-row {
+  display: grid;
+  grid-template-columns: minmax(50px, 76px) minmax(0, 1fr) minmax(56px, auto);
+  gap: 10px;
+  align-items: center;
+  font-size: 12px;
+  min-width: 0;
+}
+.bar-row .bar-label {
+  color: var(--muted);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: .02em;
+  min-width: 0;
+}
+.bar-row .bar-track {
+  position: relative;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--hair);
+  overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
+}
+.bar-row .bar-fill {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #ffd27a, #ffb347);
+  transition: width .35s ease;
+  max-width: 100%;
+}
+body.is-off .bar-row .bar-fill {
+  background: linear-gradient(90deg, #a8a8ad, #8a8a90);
+}
+.bar-row .bar-value {
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--text);
+  text-align: right;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  justify-self: end;
+  max-width: 100%;
+}
+.bar-row.bar-top .bar-label { color: var(--text); font-weight: 800; }
+
+.bar-row.bar-two-line {
+  grid-template-columns: minmax(0, 1fr) minmax(56px, auto);
+  grid-template-areas: "label value" "track track";
+  gap: 4px 10px;
+}
+.bar-row.bar-two-line .bar-label {
+  grid-area: label;
+  white-space: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.25;
+  font-size: 12px;
+  color: var(--text);
+  font-weight: 650;
+  letter-spacing: 0;
+  min-width: 0;
+}
+.bar-row.bar-two-line .bar-value {
+  grid-area: value;
+  font-size: 13px;
+  text-align: right;
+}
+.bar-row.bar-two-line .bar-track {
+  grid-area: track;
+  height: 8px;
+}
+
+.analytics-empty {
+  text-align: center;
+  padding: 16px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (max-width: 720px) {
+  .analytics-card { padding: 16px; border-radius: 15px; }
+  .analytics-summary { gap: 10px 8px; }
+  .analytics-summary .summary-value { font-size: 18px; }
+  .bar-row {
+    grid-template-columns: 40px minmax(0, 1fr) minmax(48px, auto);
+    gap: 8px;
+    font-size: 11px;
+  }
+  .bar-row .bar-track { height: 18px; }
+  .bar-row .bar-label { font-size: 11px; }
+  .bar-row .bar-value { font-size: 11px; }
+  .bar-row.bar-two-line { grid-template-columns: minmax(0, 1fr) minmax(48px, auto); }
+  .bar-row.bar-two-line .bar-label { font-size: 11px; }
+  .bar-row.bar-two-line .bar-value { font-size: 12px; }
+}
+
+@media (max-width: 390px) {
+  .bar-row {
+    grid-template-columns: 36px minmax(0, 1fr) minmax(42px, auto);
+    gap: 6px;
+    font-size: 10px;
+  }
+  .bar-row .bar-label { font-size: 10px; }
+  .bar-row .bar-value { font-size: 10px; }
+  .bar-row.bar-two-line { grid-template-columns: minmax(0, 1fr) minmax(42px, auto); }
+  .analytics-summary .summary-value { font-size: 16px; }
+  .analytics-summary .summary-label { font-size: 9px; }
+  .analytics-card { padding: 14px; }
+}
 </style>
 </head>
 <body class="is-off">
@@ -544,8 +822,6 @@ body.is-on .dust { opacity: 1; }
   <i></i><i></i><i></i><i></i>
   <i></i><i></i><i></i><i></i>
 </div>
-
-<button id="enableNotifications">🔔 Включить уведомления</button>
 
 <main class="wrap is-loading" id="mainWrap">
   <header class="card status-card status on dash-card" id="statusBox">
@@ -564,132 +840,83 @@ body.is-on .dust { opacity: 1; }
         </svg>
       </span>
       <div class="status-title" id="statusTitle">Загрузка…</div>
+
+      <button type="button" class="head-btn" id="analysisBtn" aria-label="Аналитика">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 20V10M10 20V4M16 20v-8M22 20H2"
+                fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+        <span>АНАЛИЗ</span>
+      </button>
+
+      <button type="button" class="head-btn" id="backBtn" aria-label="Сегодня">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>СЕГОДНЯ</span>
+      </button>
+
+      <button type="button" class="date-pick" id="datePick" aria-label="Выбрать дату">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M3 9.5h18M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+        <span class="date-pick-label" id="datePickLabel">Дата</span>
+        <input type="date" id="dateInput" class="date-pick-input">
+      </button>
     </div>
 
     <div class="day-switch" role="tablist" aria-label="День недели" id="daySwitch"></div>
   </header>
 
-  <section class="card dash-card">
-    <div class="section-title"><h2>ГРАФИК</h2></div>
-    <div class="timeline-wrap">
-      <div class="timeline" id="timeline"></div>
-      <div class="ticks" id="ticks"></div>
-    </div>
-    <div class="legend">
-      <span><i class="ok"></i>свет был</span>
-      <span><i class="off"></i>не было света</span>
-      <span><i class="future"></i>нет данных / будущее</span>
-    </div>
-  </section>
+  <div id="dashboardSections">
+    <section class="card dash-card">
+      <div class="section-title"><h2>ГРАФИК</h2></div>
+      <div class="timeline-wrap">
+        <div class="timeline" id="timeline"></div>
+        <div class="ticks" id="ticks"></div>
+      </div>
+      <div class="legend">
+        <span><i class="ok"></i>свет был</span>
+        <span><i class="off"></i>не было света</span>
+        <span><i class="future"></i>нет данных / будущее</span>
+      </div>
+    </section>
 
-  <section class="card report-card dash-card">
-    <div class="section-title"><h2 id="reportTitle">Отчёт за сегодня</h2></div>
-    <div class="summary">
-      <div class="summary-item">
-        <div class="summary-value" id="outageCount">0</div>
-        <div class="summary-label">отключений</div>
+    <section class="card report-card dash-card">
+      <div class="section-title"><h2 id="reportTitle">Отчёт за сегодня</h2></div>
+      <div class="summary">
+        <div class="summary-item">
+          <div class="summary-value" id="outageCount">0</div>
+          <div class="summary-label">отключений</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-value" id="totalOutage">0ч 0м</div>
+          <div class="summary-label">без света</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-value" id="longestOutage">0ч 0м</div>
+          <div class="summary-label">самое долгое</div>
+        </div>
       </div>
-      <div class="summary-item">
-        <div class="summary-value" id="totalOutage">0ч 0м</div>
-        <div class="summary-label">без света</div>
-      </div>
-      <div class="summary-item">
-        <div class="summary-value" id="longestOutage">0ч 0м</div>
-        <div class="summary-label">самое долгое</div>
-      </div>
-    </div>
-  </section>
+    </section>
 
-  <section class="card dash-card history-card">
-    <div class="section-title"><h2>История отключений</h2></div>
-    <div class="history" id="history"></div>
-  </section>
+    <section class="card dash-card history-card">
+      <div class="section-title"><h2>История отключений</h2></div>
+      <div class="history" id="history"></div>
+    </section>
+  </div>
+
+  <section id="analyticsPage"></section>
 </main>
 
 <script>
-// ============================================================
-//  БЕЙДЖ НА ИКОНКЕ (iOS / Android PWA)
-// ============================================================
 function updateBadge(lightOn) {
-  if (!('setAppBadge' in navigator)) {
-    console.log('Badging API не поддерживается');
-    return;
-  }
-
-  // 1 — свет есть, 0 — света нет (iOS очищает бейдж при 0)
+  if (!('setAppBadge' in navigator)) return;
   const value = lightOn ? 1 : 0;
-
-  navigator.setAppBadge(value)
-    .then(() => console.log('Бейдж обновлён:', value))
-    .catch(err => console.error('Ошибка установки бейджа:', err));
+  navigator.setAppBadge(value).catch(() => {});
 }
 
-// ============================================================
-//  ЗАПРОС РАЗРЕШЕНИЯ НА УВЕДОМЛЕНИЯ — ТОЛЬКО ПО КНОПКЕ
-//  (iOS не показывает системное окно при автозапросе)
-// ============================================================
-const notifBtn = document.getElementById('enableNotifications');
-
-function isStandalone() {
-  return window.navigator.standalone === true ||
-    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
-}
-
-function refreshNotifButton() {
-  if (!notifBtn) return;
-
-  // Нет API уведомлений (например, обычная вкладка Safari на iOS)
-  if (!('Notification' in window)) {
-    notifBtn.style.display = 'none';
-    return;
-  }
-
-  // Разрешение уже выдано или отклонено — кнопка не нужна
-  if (Notification.permission !== 'default') {
-    notifBtn.style.display = 'none';
-    return;
-  }
-
-  // Показываем кнопку только в режиме приложения с домашнего экрана
-  if (isStandalone()) {
-    notifBtn.style.display = 'block';
-  } else {
-    notifBtn.style.display = 'none';
-  }
-}
-
-notifBtn?.addEventListener('click', () => {
-  if (!('Notification' in window)) {
-    alert('Этот браузер не поддерживает уведомления. Откройте приложение с иконки на рабочем столе.');
-    return;
-  }
-
-  // ⚠️ requestPermission() должен вызываться прямо в обработчике клика
-  Notification.requestPermission().then(permission => {
-    console.log('Разрешение на уведомления:', permission);
-    refreshNotifButton();
-
-    // Сразу обновляем бейдж после получения разрешения
-    if (permission === 'granted' && payload) {
-      const stale = dataIsStale();
-      const now = stale ? (lastSyncAt - serverSkew) : nowMs();
-      const lightOn = payload.hasData && (now - payload.lastConnection <= 90000);
-      updateBadge(lightOn);
-    }
-  }).catch(err => {
-    console.error('Ошибка запроса разрешения:', err);
-  });
-});
-
-// Проверяем состояние кнопки при загрузке и при возврате в приложение
-refreshNotifButton();
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') refreshNotifButton();
-});
-
-// ============================================================
-//  API (дашборд)
-// ============================================================
 const POWER_API_URL = 'https://ewcqgzagukstaotmagpg.supabase.co/rest/v1/esp_timestamps';
 const SUPABASE_KEY = 'sb_publishable_ZvYYXAB134dKxQpZW6CWDA_bbsFg6gg';
 const DEVICE_ID = 'esp32-01';
@@ -716,19 +943,23 @@ let payload = null;
 let loading = false;
 
 let selectedIndex = WINDOW_COUNT - 1;
+let selectedDateKey = null;
 
 let lastSyncAt = 0;
 let lastRequestFailed = false;
 
 const mainWrap = document.getElementById('mainWrap');
 const daySwitchEl = document.getElementById('daySwitch');
+const analyticsPage = document.getElementById('analyticsPage');
+const analysisBtn = document.getElementById('analysisBtn');
+const backBtn = document.getElementById('backBtn');
+
+let analyticsMode = false;
 
 const WD_SHORT = ['ВС', 'ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ'];
 const WD_LONG  = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
+const MONTH_SHORT = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 
-// ============================================================
-//  КЭШ ИСТОРИИ (localStorage)
-// ============================================================
 let historyCache = {};
 
 function loadCache() {
@@ -739,31 +970,37 @@ function loadCache() {
     return parsed && typeof parsed === 'object' ? parsed : {};
   } catch (e) { return {}; }
 }
-
 function saveCache() {
-  try { localStorage.setItem(CACHE_KEY, JSON.stringify(historyCache)); }
-  catch (e) { }
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(historyCache)); } catch (e) { }
 }
-
 function dateKeyOf(ts) {
   const d = new Date(ts);
-  return d.getFullYear() + '-' +
-         String(d.getMonth() + 1).padStart(2, '0') + '-' +
-         String(d.getDate()).padStart(2, '0');
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
-
+function dateKeyToDayStart(key) {
+  const [y, m, d] = key.split('-').map(Number);
+  const target = Date.UTC(y, m - 1, d);
+  let t = target;
+  const f = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+  });
+  for (let i = 0; i < 3; i++) {
+    const p = Object.fromEntries(f.formatToParts(new Date(t)).map(x => [x.type, x.value]));
+    t += target - Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
+  }
+  return t;
+}
 function dedupeOutages(list) {
   const map = new Map();
   list.forEach(o => {
     if (!o || typeof o.start !== 'number') return;
     const prev = map.get(o.start);
-    if (!prev) {
-      map.set(o.start, { ...o });
-    } else {
+    if (!prev) { map.set(o.start, { ...o }); }
+    else {
       const end = Math.max(prev.end || 0, o.end || 0) || prev.end || o.end;
       map.set(o.start, {
-        start: o.start,
-        end: end,
+        start: o.start, end: end,
         dur: Math.max(prev.dur || 0, o.dur || 0),
         current: !!(prev.current || o.current)
       });
@@ -771,7 +1008,6 @@ function dedupeOutages(list) {
   });
   return [...map.values()].sort((a, b) => a.start - b.start);
 }
-
 function mergeOutagesIntoCache(outages) {
   if (!Array.isArray(outages)) return;
   outages.forEach(o => {
@@ -780,35 +1016,25 @@ function mergeOutagesIntoCache(outages) {
     if (!historyCache[key]) historyCache[key] = { outages: [] };
     const bucket = historyCache[key];
     const idx = bucket.outages.findIndex(x => x.start === o.start);
-    const merged = {
-      start: o.start, end: o.end, dur: o.dur, current: !!o.current
-    };
+    const merged = { start: o.start, end: o.end, dur: o.dur, current: !!o.current };
     if (idx === -1) bucket.outages.push(merged);
     else bucket.outages[idx] = merged;
   });
   saveCache();
 }
-
 function outagesFromCache(dayStart, dayEnd) {
   const result = [];
   const startKey = dateKeyOf(dayStart);
-  const endKey   = dateKeyOf(dayEnd - 1);
+  const endKey = dateKeyOf(dayEnd - 1);
   Object.keys(historyCache).forEach(key => {
     if (key < startKey || key > endKey) return;
     const bucket = historyCache[key];
     if (!bucket || !Array.isArray(bucket.outages)) return;
-    bucket.outages.forEach(o => {
-      if (o.end > dayStart && o.start < dayEnd) {
-        result.push({ ...o });
-      }
-    });
+    bucket.outages.forEach(o => { if (o.end > dayStart && o.start < dayEnd) result.push({ ...o }); });
   });
   return dedupeOutages(result);
 }
 
-// ============================================================
-//  АДАПТИВНОЕ ЗОНДИРОВАНИЕ
-// ============================================================
 let fastProbeActive = false;
 let fastProbeTimer = null;
 let fastProbeStep = 0;
@@ -819,57 +1045,43 @@ function startFastProbe(reset = false) {
   fastProbeActive = true;
   runFastProbe();
 }
-
 function stopFastProbe() {
   fastProbeActive = false;
   fastProbeStep = 0;
   if (fastProbeTimer) { clearTimeout(fastProbeTimer); fastProbeTimer = null; }
 }
-
 function nextFastProbeDelay() {
   const i = Math.min(fastProbeStep, FAST_PROBE_STEPS.length - 1);
   const delay = FAST_PROBE_STEPS[i];
   if (fastProbeStep < FAST_PROBE_STEPS.length - 1) fastProbeStep++;
   return delay;
 }
-
 function runFastProbe() {
   if (!fastProbeActive) return;
   if (loading) { fastProbeTimer = setTimeout(runFastProbe, 400); return; }
   refreshPowerData();
-  if (fastProbeActive) {
-    fastProbeTimer = setTimeout(runFastProbe, nextFastProbeDelay());
-  }
+  if (fastProbeActive) fastProbeTimer = setTimeout(runFastProbe, nextFastProbeDelay());
 }
 
-// ============================================================
-//  СОСТОЯНИЕ БЛЮРА
-// ============================================================
 function dataIsStale() {
   if (!payload) return true;
   if (lastRequestFailed) return true;
   return (Date.now() - lastSyncAt) > DATA_STALE_MS;
 }
-
 function updateBlurState() {
   mainWrap.classList.toggle('is-loading', dataIsStale());
 }
 
-// ============================================================
-//  ОФФЛАЙН / ОНЛАЙН
-// ============================================================
 window.addEventListener('offline', () => {
   lastRequestFailed = true;
   updateBlurState();
   if (payload) render();
   startFastProbe(true);
 });
-
 window.addEventListener('online', () => {
   refreshPowerData();
   startFastProbe(true);
 });
-
 if (typeof navigator !== 'undefined' && navigator.onLine === false) {
   lastRequestFailed = true;
   updateBlurState();
@@ -878,16 +1090,11 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
 function nowMs() { return Date.now() - serverSkew; }
 function tz() { return payload?.timezone || 'Europe/Kyiv'; }
-
 function timeFormat(ts, seconds = false) {
-  const options = {
-    timeZone: tz(),
-    hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
-  };
+  const options = { timeZone: tz(), hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
   if (seconds) options.second = '2-digit';
   return new Intl.DateTimeFormat('ru-RU', options).format(new Date(ts));
 }
-
 function fmtDur(min) {
   if (min <= 0) return '0ч 0м';
   const rounded = Math.round(min);
@@ -918,7 +1125,6 @@ function dayFor(index, now = nowMs()) {
 
 function buildDaySwitch() {
   daySwitchEl.replaceChildren();
-
   for (let i = 0; i < WINDOW_COUNT; i++) {
     const d = dayFor(i);
     const btn = document.createElement('button');
@@ -928,14 +1134,16 @@ function buildDaySwitch() {
     btn.textContent = WD_SHORT[d.weekday];
     btn.title = WD_LONG[d.weekday] + ' · ' + new Date(d.dayStart).toLocaleDateString('ru-RU',{timeZone:'Europe/Kyiv'});
     if (i === WINDOW_COUNT - 1) btn.classList.add('is-today');
-    if (i === selectedIndex) btn.classList.add('is-active');
+    if (i === selectedIndex && !selectedDateKey) btn.classList.add('is-active');
 
     btn.addEventListener('click', () => {
-      if (i === selectedIndex) return;
+      if (i === selectedIndex && !selectedDateKey) return;
+      selectedDateKey = null;
       selectedIndex = i;
       document.querySelectorAll('.day-btn').forEach(b =>
         b.classList.toggle('is-active', parseInt(b.dataset.idx, 10) === i)
       );
+      syncDatePickUI();
       render();
     });
 
@@ -943,9 +1151,72 @@ function buildDaySwitch() {
   }
 }
 
+function syncDatePickUI() {
+  const btn = document.getElementById('datePick');
+  const label = document.getElementById('datePickLabel');
+  const input = document.getElementById('dateInput');
+  if (!btn || !input) return;
+
+  const todayKey = dateKeyOf(dayFor(WINDOW_COUNT - 1).dayStart);
+  const key = selectedDateKey || todayKey;
+  input.value = key;
+  input.max = todayKey;
+
+  const isToday = key === todayKey;
+  if (isToday) label.textContent = 'Сегодня';
+  else { const [y, m, d] = key.split('-'); label.textContent = d + '.' + m; }
+  btn.classList.toggle('is-active', !isToday);
+}
+
+function setSelectedByKey(key) {
+  selectedDateKey = key || null;
+  if (selectedDateKey) {
+    let found = -1;
+    for (let i = 0; i < WINDOW_COUNT; i++) {
+      if (dateKeyOf(dayFor(i).dayStart) === selectedDateKey) { found = i; break; }
+    }
+    if (found !== -1) selectedIndex = found;
+  } else {
+    selectedIndex = WINDOW_COUNT - 1;
+  }
+  document.querySelectorAll('.day-btn').forEach(b =>
+    b.classList.toggle('is-active', !selectedDateKey && parseInt(b.dataset.idx, 10) === selectedIndex)
+  );
+  syncDatePickUI();
+  render();
+}
+
+document.getElementById('dateInput')?.addEventListener('change', (e) => {
+  const v = e.target.value;
+  if (!v) { setSelectedByKey(null); return; }
+  setSelectedByKey(v);
+});
+
+function setPage(mode) {
+  analyticsMode = (mode === 'analytics');
+  document.body.classList.toggle('analytics-mode', analyticsMode);
+  analysisBtn.classList.toggle('is-active', analyticsMode);
+  if (analyticsMode) renderAnalytics();
+  else render();
+}
+analysisBtn?.addEventListener('click', () => setPage('analytics'));
+backBtn?.addEventListener('click', () => setPage('today'));
+
 function getRange() {
-  const d = dayFor(selectedIndex);
+  let d;
+  if (selectedDateKey) {
+    const ds = dateKeyToDayStart(selectedDateKey);
+    const nextKey = dateKeyOf(ds + DAY_MS);
+    const nextDs = dateKeyToDayStart(nextKey);
+    const weekday = new Date(ds + 12 * 3600000).getUTCDay();
+    d = { index: -1, dayStart: ds, dayEnd: nextDs, weekday };
+  } else {
+    d = dayFor(selectedIndex);
+  }
+
   const wdName = WD_LONG[d.weekday] || 'день';
+  const todayStart = dayFor(WINDOW_COUNT - 1).dayStart;
+  const isToday = d.dayStart === todayStart;
 
   let outages = [];
   let source = 'none';
@@ -959,7 +1230,6 @@ function getRange() {
       source = 'server';
     }
   }
-
   if (source === 'none' && payload && payload.today &&
       payload.today.dayStart === d.dayStart &&
       payload.today.dayEnd   === d.dayEnd) {
@@ -983,13 +1253,13 @@ function getRange() {
 
   outages = dedupeOutages(outages);
 
+  const dateLabel = new Date(d.dayStart).toLocaleDateString('ru-RU', {
+    timeZone: 'Europe/Kyiv', day: '2-digit', month: '2-digit', year: 'numeric'
+  });
+
   return {
-    ...d,
-    outages,
-    source,
-    knownFrom,
-    isToday: selectedIndex === WINDOW_COUNT - 1,
-    title: 'Отчёт за ' + wdName,
+    ...d, outages, source, knownFrom, isToday, dateLabel,
+    title: 'Отчёт за ' + (isToday ? 'сегодня' : wdName + ', ' + dateLabel),
     emptyText: source === 'none'
       ? 'Нет данных за этот день'
       : 'В ' + wdName + ' отключений не было'
@@ -1024,6 +1294,8 @@ function render() {
     empty.className = 'empty';
     empty.textContent = 'Ждём ответа сервера…';
     history.appendChild(empty);
+
+    syncDatePickUI();
     return;
   }
 
@@ -1042,7 +1314,6 @@ function render() {
   document.body.classList.toggle('is-on', lightOn);
   document.body.classList.toggle('is-off', !lightOn);
 
-  // 👇 ОБНОВЛЕНИЕ БЕЙДЖА
   updateBadge(lightOn);
 
   document.getElementById('reportTitle').textContent = range.title;
@@ -1096,6 +1367,8 @@ function render() {
     empty.className = 'empty';
     empty.textContent = 'В таблице пока нет ни одной отметки от ESP8266';
     history.appendChild(empty);
+
+    syncDatePickUI();
     return;
   }
 
@@ -1118,6 +1391,8 @@ function render() {
     empty.className = 'empty';
     empty.textContent = range.emptyText;
     history.appendChild(empty);
+
+    syncDatePickUI();
     return;
   }
 
@@ -1191,9 +1466,195 @@ function render() {
       history.appendChild(row);
     });
   }
+
+  syncDatePickUI();
+  if (analyticsMode) renderAnalytics();
 }
 
-let requestSerial = 0;
+// ============================================================
+//  АНАЛИТИКА
+// ============================================================
+function collectAllOutages() {
+  const all = [];
+  if (payload) {
+    if (payload.today && Array.isArray(payload.today.outages)) all.push(...payload.today.outages);
+    if (payload.yesterday && Array.isArray(payload.yesterday.outages)) all.push(...payload.yesterday.outages);
+    if (Array.isArray(payload.days)) {
+      payload.days.forEach(d => { if (Array.isArray(d.outages)) all.push(...d.outages); });
+    }
+  }
+  Object.keys(historyCache).forEach(key => {
+    const bucket = historyCache[key];
+    if (bucket && Array.isArray(bucket.outages)) all.push(...bucket.outages);
+  });
+  return dedupeOutages(all);
+}
+
+function makeBarRow({label, valueText, pct, top, twoLine, extra}) {
+  const row = document.createElement('div');
+  row.className = 'bar-row' + (top ? ' bar-top' : '') + (twoLine ? ' bar-two-line' : '');
+  const lbl = document.createElement('div');
+  lbl.className = 'bar-label';
+  lbl.textContent = label;
+  if (extra) lbl.title = extra;
+  const track = document.createElement('div');
+  track.className = 'bar-track';
+  const fill = document.createElement('div');
+  fill.className = 'bar-fill';
+  fill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+  track.appendChild(fill);
+  const val = document.createElement('div');
+  val.className = 'bar-value';
+  val.textContent = valueText;
+  row.append(lbl, track, val);
+  return row;
+}
+
+function renderAnalytics() {
+  if (!analyticsPage) return;
+  const all = collectAllOutages();
+  analyticsPage.replaceChildren();
+
+  if (!all.length) {
+    const card = document.createElement('section');
+    card.className = 'analytics-card';
+    const h = document.createElement('h3');
+    h.textContent = 'АНАЛИТИКА';
+    const e = document.createElement('div');
+    e.className = 'analytics-empty';
+    e.textContent = 'Пока нет данных для анализа. Подождите, пока накопится история отключений.';
+    card.append(h, e);
+    analyticsPage.appendChild(card);
+    return;
+  }
+
+  const totalCount = all.length;
+  const totalMin = all.reduce((s, o) => s + (o.dur || 0), 0);
+  const longest = Math.max(...all.map(o => o.dur || 0));
+  const avg = totalMin / totalCount;
+
+  const summaryCard = document.createElement('section');
+  summaryCard.className = 'analytics-card';
+  summaryCard.innerHTML =
+    '<h3>СВОДКА</h3>' +
+    '<div class="analytics-summary">' +
+      '<div class="summary-item"><div class="summary-value">' + totalCount + '</div><div class="summary-label">всего отключений</div></div>' +
+      '<div class="summary-item"><div class="summary-value">' + fmtDur(totalMin) + '</div><div class="summary-label">суммарно без света</div></div>' +
+      '<div class="summary-item"><div class="summary-value">' + fmtDur(longest) + '</div><div class="summary-label">самое долгое</div></div>' +
+      '<div class="summary-item"><div class="summary-value">' + fmtDur(avg) + '</div><div class="summary-label">в среднем</div></div>' +
+    '</div>';
+  analyticsPage.appendChild(summaryCard);
+
+  const byMonth = {};
+  all.forEach(o => {
+    const d = new Date(o.start);
+    const key = d.getFullYear() + '-' + pad(d.getMonth() + 1);
+    if (!byMonth[key]) byMonth[key] = { count: 0, dur: 0 };
+    byMonth[key].count++;
+    byMonth[key].dur += o.dur || 0;
+  });
+  const monthsSorted = Object.keys(byMonth).sort().slice(-12);
+  if (monthsSorted.length) {
+    const maxCount = Math.max(...monthsSorted.map(k => byMonth[k].count));
+    const card = document.createElement('section');
+    card.className = 'analytics-card';
+    card.innerHTML = '<h3>ПО МЕСЯЦАМ · ЧАЩЕ ВСЕГО ОТКЛЮЧЕНИЙ</h3>';
+    const list = document.createElement('div');
+    list.className = 'bar-list';
+    monthsSorted.forEach(k => {
+      const [y, m] = k.split('-');
+      const label = MONTH_SHORT[+m - 1] + ' ' + String(y).slice(2);
+      list.appendChild(makeBarRow({
+        label,
+        valueText: byMonth[k].count + ' · ' + fmtDur(byMonth[k].dur),
+        pct: byMonth[k].count / maxCount * 100,
+        top: byMonth[k].count === maxCount
+      }));
+    });
+    card.appendChild(list);
+    analyticsPage.appendChild(card);
+  }
+
+  const byHour = new Array(24).fill(0);
+  all.forEach(o => {
+    const d = new Date(o.start);
+    byHour[d.getHours()] += (o.dur || 0);
+  });
+  const maxHour = Math.max(...byHour);
+  if (maxHour > 0) {
+    const card = document.createElement('section');
+    card.className = 'analytics-card';
+    card.innerHTML = '<h3>ПО ЧАСАМ СУТОК · КОГДА ЧАЩЕ ОТКЛЮЧАЮТ</h3>';
+    const list = document.createElement('div');
+    list.className = 'bar-list';
+    for (let h = 0; h < 24; h += 2) {
+      const total = byHour[h] + byHour[h + 1];
+      if (total === 0) continue;
+      const label = pad(h) + '–' + pad(h + 2);
+      list.appendChild(makeBarRow({
+        label,
+        valueText: fmtDur(total),
+        pct: total / maxHour * 100,
+        top: total === maxHour
+      }));
+    }
+    card.appendChild(list);
+    analyticsPage.appendChild(card);
+  }
+
+  const byWd = new Array(7).fill(0);
+  all.forEach(o => {
+    const d = new Date(o.start);
+    byWd[d.getDay()] += (o.dur || 0);
+  });
+  const maxWd = Math.max(...byWd);
+  if (maxWd > 0) {
+    const card = document.createElement('section');
+    card.className = 'analytics-card';
+    card.innerHTML = '<h3>ПО ДНЯМ НЕДЕЛИ</h3>';
+    const list = document.createElement('div');
+    list.className = 'bar-list';
+    const order = [1, 2, 3, 4, 5, 6, 0];
+    order.forEach(i => {
+      if (byWd[i] === 0) return;
+      list.appendChild(makeBarRow({
+        label: WD_SHORT[i],
+        valueText: fmtDur(byWd[i]),
+        pct: byWd[i] / maxWd * 100,
+        top: byWd[i] === maxWd
+      }));
+    });
+    card.appendChild(list);
+    analyticsPage.appendChild(card);
+  }
+
+  const top5 = [...all].sort((a, b) => (b.dur || 0) - (a.dur || 0)).slice(0, 5);
+  if (top5.length) {
+    const card = document.createElement('section');
+    card.className = 'analytics-card';
+    card.innerHTML = '<h3>ТОП-5 САМЫХ ДОЛГИХ ОТКЛЮЧЕНИЙ</h3>';
+    const list = document.createElement('div');
+    list.className = 'bar-list';
+    const maxDur = top5[0].dur || 1;
+    top5.forEach((o, i) => {
+      const d = new Date(o.start);
+      const dateStr = d.toLocaleDateString('ru-RU', {
+        timeZone: 'Europe/Kyiv', day: '2-digit', month: '2-digit', year: '2-digit'
+      });
+      const startStr = timeFormat(o.start);
+      const endStr = o.current ? 'сейчас' : timeFormat(o.end);
+      const label = (i + 1) + '. ' + dateStr + ' · ' + startStr + '–' + endStr;
+      list.appendChild(makeBarRow({
+        label,
+        valueText: fmtDur(o.dur || 0),
+        pct: (o.dur || 0) / maxDur * 100,
+        twoLine: true
+      }));
+    });
+    card.appendChild(list);
+    analyticsPage.appendChild(card);
+  }
+}
 
 function receivePowerData(result) {
   if (!result || result.error) {
@@ -1207,28 +1668,14 @@ function receivePowerData(result) {
   loading = false;
 
   if (Array.isArray(result.days)) {
-    result.days.forEach(d => {
-      if (Array.isArray(d.outages)) d.outages = dedupeOutages(d.outages);
-    });
+    result.days.forEach(d => { if (Array.isArray(d.outages)) d.outages = dedupeOutages(d.outages); });
   }
-  if (result.today && Array.isArray(result.today.outages)) {
-    result.today.outages = dedupeOutages(result.today.outages);
-  }
-  if (result.yesterday && Array.isArray(result.yesterday.outages)) {
-    result.yesterday.outages = dedupeOutages(result.yesterday.outages);
-  }
+  if (result.today && Array.isArray(result.today.outages)) result.today.outages = dedupeOutages(result.today.outages);
+  if (result.yesterday && Array.isArray(result.yesterday.outages)) result.yesterday.outages = dedupeOutages(result.yesterday.outages);
 
-  if (result.today && Array.isArray(result.today.outages)) {
-    mergeOutagesIntoCache(result.today.outages);
-  }
-  if (result.yesterday && Array.isArray(result.yesterday.outages)) {
-    mergeOutagesIntoCache(result.yesterday.outages);
-  }
-  if (Array.isArray(result.days)) {
-    result.days.forEach(d => {
-      if (Array.isArray(d.outages)) mergeOutagesIntoCache(d.outages);
-    });
-  }
+  if (result.today && Array.isArray(result.today.outages)) mergeOutagesIntoCache(result.today.outages);
+  if (result.yesterday && Array.isArray(result.yesterday.outages)) mergeOutagesIntoCache(result.yesterday.outages);
+  if (Array.isArray(result.days)) result.days.forEach(d => { if (Array.isArray(d.outages)) mergeOutagesIntoCache(d.outages); });
 
   updateBlurState();
   render();
@@ -1303,10 +1750,7 @@ function updateLightOrigin() {
 let lightRaf = null;
 function queueLightUpdate() {
   if (lightRaf) return;
-  lightRaf = requestAnimationFrame(() => {
-    lightRaf = null;
-    updateLightOrigin();
-  });
+  lightRaf = requestAnimationFrame(() => { lightRaf = null; updateLightOrigin(); });
 }
 updateLightOrigin();
 window.addEventListener('resize', queueLightUpdate);
@@ -1315,35 +1759,23 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(updateLigh
 if (window.ResizeObserver) new ResizeObserver(queueLightUpdate).observe(document.body);
 
 (function preventDoubleTapZoom() {
-  document.addEventListener('dblclick', function (e) {
-    e.preventDefault();
-  }, { passive: false });
-
+  document.addEventListener('dblclick', function (e) { e.preventDefault(); }, { passive: false });
   let lastTouchEnd = 0;
   document.addEventListener('touchend', function (e) {
     const now = Date.now();
-    if (now - lastTouchEnd <= 300) {
-      e.preventDefault();
-    }
+    if (now - lastTouchEnd <= 300) e.preventDefault();
     lastTouchEnd = now;
   }, { passive: false });
-
-  document.addEventListener('gesturestart', function (e) {
-    e.preventDefault();
-  });
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
 })();
 
 historyCache = loadCache();
 buildDaySwitch();
+syncDatePickUI();
 refreshPowerData();
 
 setInterval(render, 15000);
-
-setInterval(() => {
-  if (fastProbeActive) return;
-  refreshPowerData();
-}, NORMAL_POLL_INTERVAL);
-
+setInterval(() => { if (fastProbeActive) return; refreshPowerData(); }, NORMAL_POLL_INTERVAL);
 setInterval(updateBlurState, 5000);
 
 document.addEventListener('visibilitychange', () => {
