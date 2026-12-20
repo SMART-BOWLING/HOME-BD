@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#fbfaf6">
 <meta name="mobile-web-app-capable" content="yes">
-<title>СВЕТ ДОМ</title>
+<title>СВЕТ</title>
 
 <link rel="icon" type="image/png" href="https://res.cloudinary.com/dplmdnxvk/image/upload/v1791547180/ohoyvxksr5jrytrqorox.png">
 <link rel="apple-touch-icon" href="https://res.cloudinary.com/dplmdnxvk/image/upload/v1791547180/ohoyvxksr5jrytrqorox.png">
@@ -817,6 +817,38 @@ body.is-off .bar-row .bar-fill {
   .analytics-summary .summary-label { font-size: 9px; }
   .analytics-card { padding: 14px; }
 }
+
+/* ==== АНАЛИТИКА: всегда тёмная тема графика ==== */
+body.analytics-mode {
+  --bg: #f1f0ee;
+  --text: #45454a;
+  --muted: #8f8f94;
+  --line: #dcdcde;
+  --hair: #e4e4e6;
+  --panel: rgba(255,255,255,.68);
+  --panel-edge: #d9d9db;
+  --off: #4a4a4f;
+  --ok: #8f8f94;
+  --bad: #4a4a4f;
+  --warn: #8f8f94;
+}
+body.analytics-mode::before,
+body.analytics-mode::after { opacity: 0 !important; }
+body.analytics-mode .beam-lamp { opacity: 0 !important; }
+body.analytics-mode .dust { opacity: 0 !important; }
+body.analytics-mode .bar-row .bar-fill {
+  background: linear-gradient(90deg, #a8a8ad, #8a8a90);
+}
+body.analytics-mode .analytics-card {
+  background: var(--panel);
+  border-color: var(--panel-edge);
+}
+body.analytics-mode .status-title { color: #45454a; }
+body.analytics-mode .status-icon svg { filter: none; }
+body.analytics-mode .status-icon::before { opacity: 0 !important; animation: none !important; }
+body.analytics-mode .si-glass { fill: rgba(120,125,135,.08); stroke: #8a8d93; }
+body.analytics-mode .si-cap { fill: #8a8d93; }
+body.analytics-mode .si-filament { stroke: #6a6d73; }
 </style>
 </head>
 <body class="is-off">
@@ -1173,7 +1205,6 @@ function syncDatePickUI() {
   const isToday = key === todayKey;
   if (isToday) label.textContent = 'Сегодня';
   else { const [y, m, d] = key.split('-'); label.textContent = d + '.' + m; }
-  // Обводку не включаем — кнопка просто показывает дату
 }
 
 function setSelectedByKey(key) {
