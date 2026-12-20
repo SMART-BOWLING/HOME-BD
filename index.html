@@ -636,222 +636,116 @@ body.is-on .dust { opacity: 1; }
 /* ============================================================
    СТРАНИЦЫ: СЕГОДНЯ / АНАЛИТИКА
    ============================================================ */
+/* Аналитика */
 #dashboardSections {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  flex: 1 1 auto;
-  min-height: 0;
+  display: flex; flex-direction: column; gap: 14px; flex: 1 1 auto; min-height: 0;
 }
 #analyticsPage {
-  display: none;
-  flex-direction: column;
-  gap: 14px;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  padding-right: 4px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(120,120,130,.35) transparent;
+  display: none; flex-direction: column; gap: 14px; flex: 1 1 auto; min-height: 0;
+  overflow-y: auto; overscroll-behavior: contain; padding: 0 4px 12px 0;
+  scrollbar-width: thin; scrollbar-color: #c5c5c9 transparent;
 }
-#analyticsPage::-webkit-scrollbar { width: 6px; }
-#analyticsPage::-webkit-scrollbar-thumb {
-  background: rgba(120,120,130,.30);
-  border-radius: 999px;
-}
-
 body.analytics-mode #dashboardSections { display: none; }
 body.analytics-mode #analyticsPage { display: flex; }
-
-.analytics-card {
-  background: var(--panel);
-  border: 1px solid var(--panel-edge);
-  border-radius: 18px;
-  padding: 20px 22px;
-  backdrop-filter: blur(9px);
-  -webkit-backdrop-filter: blur(9px);
-  flex: 0 0 auto;
-  overflow: hidden;
-}
-.analytics-card h3 {
-  font-size: 11px;
-  font-weight: 750;
-  letter-spacing: .16em;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin-bottom: 16px;
-}
-
-.analytics-summary {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 14px 10px;
-}
-.analytics-summary .summary-item { text-align: left; }
-.analytics-summary .summary-value { font-size: 22px; }
-.analytics-summary .summary-label { margin-top: 4px; }
-
-/* ==== БАРЫ ==== */
-.bar-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  --lbl-w: 76px;
-  --val-w: 56px;
-}
-.bar-row {
-  display: grid;
-  grid-template-columns: var(--lbl-w) minmax(0, 1fr) var(--val-w);
-  gap: 10px;
-  align-items: center;
-  font-size: 12px;
-  min-width: 0;
-}
-.bar-row .bar-label {
-  color: var(--muted);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  letter-spacing: .02em;
-  min-width: 0;
-}
-.bar-row .bar-track {
-  position: relative;
-  height: 20px;
-  border-radius: 6px;
-  background: var(--hair);
-  overflow: hidden;
-  min-width: 0;
-  max-width: 100%;
-}
-.bar-row .bar-fill {
-  position: absolute;
-  left: 0; top: 0; bottom: 0;
-  border-radius: 6px;
-  background: linear-gradient(90deg, #ffd27a, #ffb347);
-  transition: width .35s ease;
-  max-width: 100%;
-}
-body.is-off .bar-row .bar-fill {
-  background: linear-gradient(90deg, #a8a8ad, #8a8a90);
-}
-.bar-row .bar-value {
-  font-weight: 750;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  color: var(--text);
-  text-align: right;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  justify-self: stretch;
-  max-width: 100%;
-}
-.bar-row.bar-top .bar-label { color: var(--text); font-weight: 800; }
-
-.bar-row.bar-two-line {
-  grid-template-columns: minmax(0, 1fr) minmax(56px, auto);
-  grid-template-areas: "label value" "track track";
-  gap: 4px 10px;
-}
-.bar-row.bar-two-line .bar-label {
-  grid-area: label;
-  white-space: normal;
-  overflow: visible;
-  text-overflow: clip;
-  line-height: 1.3;
-  font-size: 12px;
-  color: var(--text);
-  font-weight: 650;
-  letter-spacing: 0;
-  min-width: 0;
-}
-.bar-row.bar-two-line .bar-value {
-  grid-area: value;
-  font-size: 13px;
-  text-align: right;
-  white-space: nowrap;
-}
-.bar-row.bar-two-line .bar-track {
-  grid-area: track;
-  height: 8px;
-}
-
-.analytics-empty {
-  text-align: center;
-  padding: 16px 0;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-@media (max-width: 720px) {
-  .analytics-card { padding: 16px; border-radius: 15px; }
-  .analytics-summary { gap: 10px 8px; }
-  .analytics-summary .summary-value { font-size: 18px; }
-  .bar-row {
-    grid-template-columns: var(--lbl-w) minmax(0, 1fr) var(--val-w);
-    gap: 8px;
-    font-size: 11px;
-  }
-  .bar-row .bar-track { height: 18px; }
-  .bar-row .bar-label { font-size: 11px; }
-  .bar-row .bar-value { font-size: 11px; }
-  .bar-row.bar-two-line { grid-template-columns: minmax(0, 1fr) minmax(50px, auto); }
-  .bar-row.bar-two-line .bar-label { font-size: 11px; }
-  .bar-row.bar-two-line .bar-value { font-size: 12px; }
-}
-
-@media (max-width: 390px) {
-  .bar-row {
-    grid-template-columns: var(--lbl-w) minmax(0, 1fr) var(--val-w);
-    gap: 6px;
-    font-size: 10px;
-  }
-  .bar-row .bar-label { font-size: 10px; }
-  .bar-row .bar-value { font-size: 10px; }
-  .bar-row.bar-two-line { grid-template-columns: minmax(0, 1fr) minmax(44px, auto); }
-  .bar-row.bar-two-line .bar-label { font-size: 10px; }
-  .bar-row.bar-two-line .bar-value { font-size: 11px; }
-  .analytics-summary .summary-value { font-size: 16px; }
-  .analytics-summary .summary-label { font-size: 9px; }
-  .analytics-card { padding: 14px; }
-}
-
-/* ==== АНАЛИТИКА: всегда тёмная тема графика ==== */
 body.analytics-mode {
-  --bg: #f1f0ee;
-  --text: #45454a;
-  --muted: #8f8f94;
-  --line: #dcdcde;
-  --hair: #e4e4e6;
-  --panel: rgba(255,255,255,.68);
-  --panel-edge: #d9d9db;
-  --off: #4a4a4f;
-  --ok: #8f8f94;
-  --bad: #4a4a4f;
-  --warn: #8f8f94;
+  --bg: #f3f3f5; --text: #222329; --muted: #656771; --line: #e5e5e8;
+  --hair: #eeedf0; --panel: #fff; --panel-edge: #e5e5e8;
+  --off: #30313a; --ok: #8f8f94; --bad: #4a4a4f; --warn: #db961e;
 }
-body.analytics-mode::before,
-body.analytics-mode::after { opacity: 0 !important; }
-body.analytics-mode .beam-lamp { opacity: 0 !important; }
-body.analytics-mode .dust { opacity: 0 !important; }
-body.analytics-mode .bar-row .bar-fill {
-  background: linear-gradient(90deg, #a8a8ad, #8a8a90);
-}
-body.analytics-mode .analytics-card {
-  background: var(--panel);
-  border-color: var(--panel-edge);
-}
+body.analytics-mode::before, body.analytics-mode::after,
+body.analytics-mode .beam-lamp, body.analytics-mode .dust { opacity: 0 !important; }
 body.analytics-mode .status-title { color: #45454a; }
 body.analytics-mode .status-icon svg { filter: none; }
 body.analytics-mode .status-icon::before { opacity: 0 !important; animation: none !important; }
 body.analytics-mode .si-glass { fill: rgba(120,125,135,.08); stroke: #8a8d93; }
 body.analytics-mode .si-cap { fill: #8a8d93; }
 body.analytics-mode .si-filament { stroke: #6a6d73; }
+body.analytics-mode .head-btn { pointer-events: auto; }
+body.analytics-mode main.is-loading #statusBox > * { filter: none; opacity: 1; pointer-events: auto; }
+body.analytics-mode main.is-loading #statusBox::after { opacity: 0; }
+.analytics-card {
+  background: #fff; border: 1px solid var(--panel-edge); border-radius: 20px;
+  padding: 20px 22px; flex: 0 0 auto; min-width: 0; overflow: hidden;
+}
+.analytics-toolbar { display: flex; flex-direction: column; gap: 12px; padding: 2px 2px 0; }
+.analytics-toolbar h2 { font-size: 26px; font-weight: 750; letter-spacing: -.8px; }
+.analytics-period, .analytics-metric {
+  display: flex; gap: 3px; background: #e9e9ed; border-radius: 12px; padding: 4px;
+}
+.analytics-period button, .analytics-metric button {
+  font: inherit; font-size: 12px; font-weight: 650; color: #62646e; flex: 1;
+  background: transparent; border: 0; padding: 9px 6px; border-radius: 9px;
+  cursor: pointer; white-space: nowrap;
+}
+.analytics-period button[aria-pressed="true"], .analytics-metric button[aria-pressed="true"] {
+  background: #fff; color: #222329; box-shadow: 0 1px 4px #20202b14;
+}
+.analytics-range, .analytics-footnote { font-size: 11px; color: var(--muted); line-height: 1.45; }
+.analytics-card h3 { font-size: 17px; font-weight: 720; letter-spacing: -.3px; }
+.analytics-sub { color: var(--muted); font-size: 12px; margin: 3px 0 15px; }
+.analytics-summary { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+.analytics-kpi { background: #f6f6f8; border-radius: 13px; padding: 13px; min-width: 0; }
+.analytics-kpi .summary-value { color: #272830; font-size: clamp(19px, 4.3vw, 29px); font-weight: 760; letter-spacing: -.8px; line-height: 1.2; overflow-wrap: anywhere; }
+.analytics-kpi .summary-label { color: #646672; font-size: 11px; margin-top: 5px; }
+.analytics-kpi:first-child { background: #fff3d9; }
+.analytics-kpi:first-child .summary-value { color: #80510a; }
+.analytics-summary + .analytics-footnote { margin-top: 12px; }
+.analytics-metric { margin-bottom: 14px; }
+.chart-frame { display: grid; grid-template-columns: 42px minmax(0,1fr); gap: 8px; }
+.chart-y { position: relative; height: 174px; font-size: 10px; color: #777983; }
+.chart-y span { position: absolute; right: 0; transform: translateY(-50%); white-space: nowrap; }
+.chart-scroll { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; padding-top: 0; padding-bottom: 4px; }
+.chart-inner { position: relative; }
+.chart-grid { display: grid; grid-template-columns: repeat(var(--n),minmax(0,1fr)); position: relative; height: 174px; align-items: end; border-bottom: 1px solid #dcdce2; }
+.chart-grid::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(to top, #e9e9ee 0, #e9e9ee 1px, transparent 1px, transparent 25%);
+  border-top: 1px solid #e9e9ee;
+}
+.chart-column { position: relative; display: flex; align-items: flex-end; justify-content: center;
+  height: 100%; padding: 0 3px; background: transparent; border: 0; cursor: pointer; min-width: 0;
+}
+.chart-column:focus-visible { outline: 2px solid #bd7d11; outline-offset: -2px; border-radius: 4px; }
+.chart-fill { display: block; width: 100%; max-width: 37px; border-radius: 5px 5px 1px 1px; background: #b7b9c3; transition: background .18s ease; }
+.chart-column.is-peak .chart-fill { background: #5d6272; }
+.chart-column.is-selected .chart-fill, .chart-column:hover .chart-fill { background: #e7a43d; }
+.chart-fill.is-zero { height: 2px !important; background: #c9cbd1; border-radius: 1px; }
+.chart-fill.is-missing { height: 7px !important; border: 1px dashed #b2b4bf; background: transparent !important; border-radius: 3px; }
+.chart-labels { display: grid; grid-template-columns: repeat(var(--n),minmax(0,1fr)); padding-top: 8px; min-height: 28px; }
+.chart-labels span { font-size: 10px; text-align: center; color: #737580; line-height: 1.25; white-space: pre-line; }
+.chart-readout { display: flex; gap: 10px; align-items: center; justify-content: space-between; min-height: 53px;
+  padding: 10px 12px; background: #f5f5f7; border-radius: 12px; margin-top: 8px;
+}
+.chart-readout-label { color: #60626c; font-size: 11px; min-width: 0; }
+.chart-readout-value { font-size: 15px; font-weight: 720; color: #282a32; text-align: right; flex: 0 0 auto; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 5px 14px; font-size: 10px; color: #777983; margin-top: 10px; }
+.chart-legend i { display: inline-block; width: 9px; height: 9px; background: #b7b9c3; border-radius: 2px; margin-right: 4px; }
+.chart-legend i.missing { background: none; border: 1px dashed #a7a9b5; }
+.ranking { display: grid; gap: 16px; }
+.rank-row { display: grid; grid-template-columns: 20px minmax(0,1fr); gap: 9px; }
+.rank-number { font-size: 12px; font-weight: 700; color: #858791; padding-top: 1px; }
+.rank-info { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.rank-label { font-size: 12px; font-weight: 650; color: #41434e; overflow-wrap: anywhere; }
+.rank-value { font-size: 13px; font-weight: 740; text-align: right; flex: 0 0 auto; }
+.rank-track { height: 7px; border-radius: 4px; background: #f0f0f3; overflow: hidden; margin-top: 7px; }
+.rank-track i { display: block; height: 100%; background: #a8aab5; border-radius: 4px; }
+.rank-row:first-child .rank-track i { background: #e7a43d; }
+.analytics-empty { text-align: center; color: var(--muted); font-size: 13px; padding: 22px 6px; }
+@media (max-width: 720px) {
+  #analyticsPage { gap: 10px; padding-right: 0; }
+  .analytics-card { padding: 16px; border-radius: 16px; }
+  .analytics-toolbar h2 { font-size: 24px; }
+  .chart-frame { grid-template-columns: 36px minmax(0,1fr); gap: 5px; }
+  .chart-column { padding: 0 2px; }
+}
+@media (max-width: 390px) {
+  .analytics-card { padding: 13px; }
+  .analytics-kpi { padding: 10px; }
+  .chart-labels span { font-size: 9px; }
+  .chart-y { font-size: 9px; }
+  .chart-readout-value { font-size: 13px; }
+  .analytics-card h3 { font-size: 16px; }
+}
 </style>
 </head>
 <body class="is-off">
@@ -1330,6 +1224,7 @@ function getRange() {
 
 function render() {
   buildDaySwitch();
+  if (analyticsMode) renderAnalytics();
 
   const timeline = document.getElementById('timeline');
   const ticks = document.getElementById('ticks');
@@ -1530,247 +1425,344 @@ function render() {
   }
 
   syncDatePickUI();
-  if (analyticsMode) renderAnalytics();
 }
 
 // ============================================================
 //  АНАЛИТИКА
 // ============================================================
-function collectAllOutages() {
-  const all = [];
-  if (payload) {
-    if (payload.today && Array.isArray(payload.today.outages)) all.push(...payload.today.outages);
-    if (payload.yesterday && Array.isArray(payload.yesterday.outages)) all.push(...payload.yesterday.outages);
-    if (Array.isArray(payload.days)) {
-      payload.days.forEach(d => { if (Array.isArray(d.outages)) all.push(...d.outages); });
+const analyticsTZ = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23', weekday: 'short'
+});
+let analyticsPeriod = 'all';
+let analyticsMonthMetric = 'duration';
+const analyticsSelected = {};
+function analyticsParts(ts) {
+  return Object.fromEntries(analyticsTZ.formatToParts(new Date(ts)).map(p => [p.type,p.value]));
+}
+function analyticsKey(ts) {
+  const p = analyticsParts(ts);
+  return p.year + '-' + p.month + '-' + p.day;
+}
+function addCalendarDays(key, days) {
+  const [y,m,d] = key.split('-').map(Number);
+  return new Date(Date.UTC(y,m-1,d+days)).toISOString().slice(0,10);
+}
+function analyticsDate(key, year = false) {
+  const [y,m,d] = key.split('-');
+  return d + '.' + m + (year ? '.' + y : '');
+}
+function analyticsDayOfWeek(key) {
+  return new Date(key + 'T12:00:00Z').getUTCDay();
+}
+function analyticsNode(tag, cls, value) {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (value !== undefined) el.textContent = value;
+  return el;
+}
+function analyticsCard(title, subtitle) {
+  const card = analyticsNode('section', 'analytics-card');
+  card.append(analyticsNode('h3','',title));
+  if (subtitle) card.append(analyticsNode('p','analytics-sub',subtitle));
+  else card.lastChild.style.marginBottom = '14px';
+  analyticsPage.append(card);
+  return card;
+}
+function analyticsSwitch(cls, choices, current, onChange) {
+  const group = analyticsNode('div', cls);
+  choices.forEach(([key, label]) => {
+    const button = analyticsNode('button','',label);
+    button.type = 'button';
+    button.setAttribute('aria-pressed', String(key === current));
+    button.addEventListener('click', () => onChange(key));
+    group.append(button);
+  });
+  return group;
+}
+// Объединяем интервалы, не считая повторно кеш и ответ сервера.
+function analyticsMerge(list) {
+  const sorted = list.filter(o => Number.isFinite(o.start) && Number.isFinite(o.end) && o.end > o.start)
+    .sort((a,b) => a.start - b.start || a.end - b.end);
+  const result = [];
+  for (const item of sorted) {
+    const last = result[result.length-1];
+    if (last && item.start <= last.end) {
+      if (item.end >= last.end) { last.end = item.end; last.current = !!item.current; }
+    } else result.push({...item});
+  }
+  return result;
+}
+function analyticsData() {
+  const limit = payload && Number.isFinite(payload.now) ? payload.now : nowMs();
+  const liveDays = new Map();
+  if (payload && payload.hasData !== false) {
+    for (const d of [payload.yesterday, payload.today, ...(payload.days || [])]) {
+      if (d && Number.isFinite(d.dayStart) && Number.isFinite(d.dayEnd)) liveDays.set(analyticsKey(d.dayStart),d);
     }
   }
-  Object.keys(historyCache).forEach(key => {
-    const bucket = historyCache[key];
-    if (bucket && Array.isArray(bucket.outages)) all.push(...bucket.outages);
-  });
-  return stitchOutages(all);
-}
-
-function makeBarRow({label, valueText, pct, top, twoLine, extra}) {
-  const row = document.createElement('div');
-  row.className = 'bar-row' + (top ? ' bar-top' : '') + (twoLine ? ' bar-two-line' : '');
-  const lbl = document.createElement('div');
-  lbl.className = 'bar-label';
-  lbl.textContent = label;
-  if (extra) lbl.title = extra;
-  const track = document.createElement('div');
-  track.className = 'bar-track';
-  const fill = document.createElement('div');
-  fill.className = 'bar-fill';
-  fill.style.width = Math.max(0, Math.min(100, pct)) + '%';
-  track.appendChild(fill);
-  const val = document.createElement('div');
-  val.className = 'bar-value';
-  val.textContent = valueText;
-  row.append(lbl, track, val);
-  return row;
-}
-
-function buildBarList(rows) {
-  const list = document.createElement('div');
-  list.className = 'bar-list';
-  if (!rows.length) return list;
-
-  let maxLabelChars = 0;
-  let maxValueChars = 0;
-  rows.forEach(r => {
-    if (!r.twoLine && r.label && r.label.length > maxLabelChars) {
-      maxLabelChars = r.label.length;
+  const coverage = new Map();
+  const liveCoverage = [];
+  const liveOutages = [];
+  for (const [key,d] of liveDays) {
+    const start = Math.max(d.dayStart, d.knownFrom ?? d.dayStart);
+    const end = Math.min(d.dayEnd, limit);
+    if (end <= start) continue;
+    const span = {start,end};
+    coverage.set(key,[span]); liveCoverage.push(span);
+    for (const o of d.outages || []) {
+      const oe = o.end ?? (o.start + (o.dur || 0)*60000);
+      liveOutages.push({start:Math.max(start,o.start),end:Math.min(end,oe),current:!!o.current});
     }
-    if (r.valueText && r.valueText.length > maxValueChars) {
-      maxValueChars = r.valueText.length;
+  }
+  const liveSpans = analyticsMerge(liveCoverage);
+  const cached = [];
+  for (const bucket of Object.values(historyCache)) {
+    if (!bucket || !Array.isArray(bucket.outages)) continue;
+    if (bucket.coverage && Number.isFinite(bucket.coverage.start) && Number.isFinite(bucket.coverage.end)) {
+      const span = bucket.coverage;
+      const key = analyticsKey(span.start);
+      if (!liveDays.has(key)) coverage.set(key,[span]);
     }
-  });
-
-  const lblPx = Math.max(40, Math.ceil(maxLabelChars * 6.6) + 6);
-  const valPx = Math.max(56, Math.ceil(maxValueChars * 6.8) + 10);
-
-  list.style.setProperty('--lbl-w', lblPx + 'px');
-  list.style.setProperty('--val-w', valPx + 'px');
-
-  rows.forEach(r => list.appendChild(makeBarRow(r)));
-  return list;
+    for (const o of bucket.outages) {
+      const end = Math.min(limit, o.end ?? (o.start + (o.dur || 0)*60000));
+      let pieces = [{start:o.start,end,current:false}];
+      for (const span of liveSpans) {
+        pieces = pieces.flatMap(p => p.end <= span.start || p.start >= span.end ? [p] :
+          [{...p,end:Math.min(p.end,span.start)},{...p,start:Math.max(p.start,span.end)}].filter(s=>s.end>s.start));
+      }
+      cached.push(...pieces);
+    }
+  }
+  const outages = analyticsMerge([...cached,...liveOutages]);
+  return {limit,coverage,outages};
 }
-
-function renderAnalytics() {
+function analyticsAxis(max, metric) {
+  if (metric === 'count') return Math.max(4, Math.ceil(max/4)*4);
+  const raw = max/4;
+  const steps = [1,5,10,15,30,60,120,180,360,720,1440,2880,4320,7200,14400,28800];
+  const step = steps.find(v => v >= raw) || Math.ceil(raw/1440)*1440;
+  return step*4;
+}
+function analyticsAxisText(v, metric) {
+  if (metric === 'count') return String(v);
+  if (v === 0) return '0';
+  return v < 60 ? v+'м' : Number((v/60).toFixed(1)).toLocaleString('ru-RU')+'ч';
+}
+function analyticsChart(card, id, rows, {metric='duration', minWidth=0, showMissing=false} = {}) {
+  const max = Math.max(0,...rows.map(r=>r.value ?? 0));
+  const axis = analyticsAxis(max,metric);
+  const peak = rows.findIndex(r=>r.value===max && r.value>0);
+  let selected = rows.findIndex(r=>r.key===analyticsSelected[id]);
+  if (selected < 0) selected = peak >= 0 ? peak : Math.max(0,rows.findIndex(r=>r.value!==null));
+  const fmt = v => v === null ? 'Нет данных' : metric==='count' ? v.toLocaleString('ru-RU') : fmtDur(v);
+  const frame = analyticsNode('div','chart-frame');
+  const y = analyticsNode('div','chart-y');
+  for(let i=0;i<=4;i++) {
+    const label = analyticsNode('span','',analyticsAxisText(axis*i/4,metric));
+    label.style.top = (100-i*25)+'%';
+    y.append(label);
+  }
+  const scroll = analyticsNode('div','chart-scroll');
+  scroll.dataset.chart = id;
+  const inner = analyticsNode('div','chart-inner');
+  if (minWidth) inner.style.minWidth = minWidth+'px';
+  inner.style.setProperty('--n',rows.length);
+  const grid = analyticsNode('div','chart-grid');
+  const labels = analyticsNode('div','chart-labels');
+  const readout = analyticsNode('div','chart-readout');
+  readout.setAttribute('aria-live','polite');
+  const readLabel = analyticsNode('span','chart-readout-label');
+  const readValue = analyticsNode('span','chart-readout-value');
+  readout.append(readLabel,readValue);
+  const buttons = [];
+  function choose(index, remember=false) {
+    if (!rows[index]) return;
+    selected=index;
+    if (remember) analyticsSelected[id]=rows[index].key;
+    buttons.forEach((b,i)=>{
+      b.classList.toggle('is-selected',i===index);
+      b.setAttribute('aria-pressed',String(i===index));
+    });
+    readLabel.textContent=rows[index].detail || rows[index].label;
+    readValue.textContent=fmt(rows[index].value);
+  }
+  rows.forEach((r,i)=>{
+    const b=analyticsNode('button','chart-column');
+    b.type='button';
+    b.title=(r.detail||r.label)+' · '+fmt(r.value);
+    b.setAttribute('aria-label',b.title);
+    if (r.value===max && max>0) b.classList.add('is-peak');
+    const fill=analyticsNode('span','chart-fill');
+    fill.style.height=(Math.max(0,r.value||0)/axis*100)+'%';
+    if(r.value===null) fill.classList.add('is-missing');
+    else if(r.value===0) fill.classList.add('is-zero');
+    b.append(fill);
+    b.addEventListener('click',()=>choose(i,true));
+    b.addEventListener('focus',()=>choose(i,true));
+    if(window.matchMedia('(hover:hover)').matches) b.addEventListener('mouseenter',()=>choose(i,true));
+    buttons.push(b); grid.append(b);
+    labels.append(analyticsNode('span','',r.label));
+  });
+  inner.append(grid,labels); scroll.append(inner); frame.append(y,scroll);
+  card.append(frame,readout);
+  choose(selected);
+  if (showMissing) {
+    const leg=analyticsNode('div','chart-legend');
+    leg.innerHTML='<span><i></i>Есть записи</span><span><i class="missing"></i>Нет данных</span>';
+    card.append(leg);
+  }
+}
+function renderAnalytics(resetScroll=false) {
   if (!analyticsPage) return;
-  const all = collectAllOutages();
+  const scrollTop=resetScroll?0:analyticsPage.scrollTop;
+  const offsets=Object.fromEntries([...analyticsPage.querySelectorAll('.chart-scroll')].map(el=>[el.dataset.chart,el.scrollLeft]));
   analyticsPage.replaceChildren();
-
-  if (!all.length) {
-    const card = document.createElement('section');
-    card.className = 'analytics-card';
-    const h = document.createElement('h3');
-    h.textContent = 'АНАЛИТИКА';
-    const e = document.createElement('div');
-    e.className = 'analytics-empty';
-    e.textContent = 'Пока нет данных для анализа. Подождите, пока накопится история отключений.';
-    card.append(h, e);
-    analyticsPage.appendChild(card);
+  const {limit, coverage, outages:all}=analyticsData();
+  const today=analyticsKey(limit);
+  const knownKeys=[...coverage.keys(),...all.map(o=>analyticsKey(o.start))].sort();
+  const first=knownKeys[0] || today;
+  const from=analyticsPeriod==='all' ? first : addCalendarDays(today, 1-Number(analyticsPeriod));
+  const periodStart=dateKeyToDayStart(from);
+  const data=all.map(o=>({...o,originalStart:o.start,start:Math.max(o.start,periodStart),end:Math.min(o.end,limit)})).filter(o=>o.end>o.start);
+  data.forEach(o=>o.dur=(o.end-o.start)/60000);
+  const hasEvidence= data.length>0 || [...coverage.values()].flat().some(s=>s.end>periodStart&&s.start<limit);
+  const toolbar=analyticsNode('header','analytics-toolbar');
+  toolbar.append(analyticsNode('h2','','Аналитика'));
+  toolbar.append(analyticsSwitch('analytics-period',[['7','7 дней'],['30','30 дней'],['all','Всё время']],analyticsPeriod,k=>{
+    analyticsPeriod=k; renderAnalytics(true);
+  }));
+  toolbar.append(analyticsNode('p','analytics-range',analyticsDate(from,true)+' — '+analyticsDate(today,true)+' · Киев'+(dataIsStale()?' · данные не обновлены':'')));
+  analyticsPage.append(toolbar);
+  if(!hasEvidence){
+    const card=analyticsCard('Нет данных');
+    card.append(analyticsNode('p','analytics-empty','За выбранный период пока нет записей. Смените период или дождитесь синхронизации.'));
     return;
   }
 
-  const now = nowMs();
-
-  const totalCount = all.length;
-  const totalMin = all.reduce((s, o) => s + (o.dur || 0), 0);
-  const longest = Math.max(...all.map(o => o.dur || 0));
-  const avg = totalMin / totalCount;
-
-  const summaryCard = document.createElement('section');
-  summaryCard.className = 'analytics-card';
-  summaryCard.innerHTML =
-    '<h3>СВОДКА</h3>' +
-    '<div class="analytics-summary">' +
-      '<div class="summary-item"><div class="summary-value">' + totalCount + '</div><div class="summary-label">всего отключений</div></div>' +
-      '<div class="summary-item"><div class="summary-value">' + fmtDur(totalMin) + '</div><div class="summary-label">суммарно без света</div></div>' +
-      '<div class="summary-item"><div class="summary-value">' + fmtDur(longest) + '</div><div class="summary-label">самое долгое</div></div>' +
-      '<div class="summary-item"><div class="summary-value">' + fmtDur(avg) + '</div><div class="summary-label">в среднем</div></div>' +
-    '</div>';
-  analyticsPage.appendChild(summaryCard);
-
-  // ---- По месяцам (полные названия) ----
-  const byMonth = {};
-  all.forEach(o => {
-    const d = new Date(o.start);
-    const key = d.getFullYear() + '-' + pad(d.getMonth() + 1);
-    if (!byMonth[key]) byMonth[key] = { count: 0, dur: 0 };
-    byMonth[key].count++;
-    byMonth[key].dur += o.dur || 0;
-  });
-  const monthsSorted = Object.keys(byMonth).sort().slice(-12);
-  if (monthsSorted.length) {
-    const maxCount = Math.max(...monthsSorted.map(k => byMonth[k].count));
-    const card = document.createElement('section');
-    card.className = 'analytics-card';
-    card.innerHTML = '<h3>ПО МЕСЯЦАМ · ЧАЩЕ ВСЕГО ОТКЛЮЧЕНИЙ</h3>';
-    const rows = monthsSorted.map(k => {
-      const [y, m] = k.split('-');
-      const label = MONTH_FULL[+m - 1] + ' ' + y;
-      return {
-        label,
-        valueText: byMonth[k].count + ' · ' + fmtDur(byMonth[k].dur),
-        pct: byMonth[k].count / maxCount * 100,
-        top: byMonth[k].count === maxCount
-      };
-    });
-    card.appendChild(buildBarList(rows));
-    analyticsPage.appendChild(card);
+  const byDay=new Map(), byMonth=new Map(), byHour=Array(12).fill(0), byWd=Array(7).fill(0);
+  function dayRecord(key){
+    if(!byDay.has(key)) byDay.set(key,{duration:0,count:0});
+    return byDay.get(key);
   }
-
-  // ---- По часам суток (распределяем через полночь) ----
-  const byHour = new Array(24).fill(0);
-  all.forEach(o => {
-    const start = o.start;
-    const end = o.end || o.start + (o.dur || 0) * 60000;
-    const limit = o.current ? Math.min(end, now) : end;
-    let t = start;
-    while (t < limit) {
-      const d = new Date(t);
-      const hour = d.getHours();
-      const nextHour = new Date(d);
-      nextHour.setMinutes(0, 0, 0);
-      nextHour.setHours(hour + 1);
-      const segEnd = Math.min(limit, nextHour.getTime());
-      byHour[hour] += (segEnd - t) / 60000;
-      t = segEnd;
+  function monthRecord(key){
+    if(!byMonth.has(key)) byMonth.set(key,{duration:0,count:0});
+    return byMonth.get(key);
+  }
+  for(const key of coverage.keys()){
+    if(key>=from&&key<=today){ dayRecord(key); monthRecord(key.slice(0,7)); }
+  }
+  for(const o of data){
+    // Число отключений относится ко времени начала, длительность — к фактическому периоду.
+    if(o.originalStart>=periodStart){
+      const key=analyticsKey(o.originalStart);
+      dayRecord(key).count++;
+      monthRecord(key.slice(0,7)).count++;
     }
-  });
-  const maxHour = Math.max(...byHour);
-  if (maxHour > 0) {
-    const card = document.createElement('section');
-    card.className = 'analytics-card';
-    card.innerHTML = '<h3>ПО ЧАСАМ СУТОК · КОГДА ЧАЩЕ ОТКЛЮЧАЮТ</h3>';
-    const rows = [];
-    for (let h = 0; h < 24; h += 2) {
-      const total = byHour[h] + byHour[h + 1];
-      if (total === 0) continue;
-      rows.push({
-        label: pad(h) + '–' + pad(h + 2),
-        valueText: fmtDur(total),
-        pct: total / maxHour * 100,
-        top: total === maxHour
-      });
+    let t=o.start;
+    while(t<o.end){
+      const p=analyticsParts(t);
+      const key=p.year+'-'+p.month+'-'+p.day;
+      const hour=Number(p.hour);
+      // Реальные часовые границы, в том числе повторяющийся час при смене времени.
+      const tsNext=t+3600000-(Number(p.minute)*60000+new Date(t).getUTCSeconds()*1000+new Date(t).getUTCMilliseconds());
+      const e=Math.min(o.end,tsNext);
+      const mins=(e-t)/60000;
+      dayRecord(key).duration+=mins;
+      monthRecord(key.slice(0,7)).duration+=mins;
+      byHour[Math.floor(hour/2)]+=mins;
+      byWd[analyticsDayOfWeek(key)]+=mins;
+      t=e;
     }
-    card.appendChild(buildBarList(rows));
-    analyticsPage.appendChild(card);
   }
-
-  // ---- По дням недели (распределяем через полночь) ----
-  const byWd = new Array(7).fill(0);
-  all.forEach(o => {
-    const start = o.start;
-    const end = o.end || o.start + (o.dur || 0) * 60000;
-    const limit = o.current ? Math.min(end, now) : end;
-    let t = start;
-    while (t < limit) {
-      const d = new Date(t);
-      const wd = d.getDay();
-      const nextDay = new Date(d);
-      nextDay.setHours(24, 0, 0, 0);
-      const segEnd = Math.min(limit, nextDay.getTime());
-      byWd[wd] += (segEnd - t) / 60000;
-      t = segEnd;
-    }
+  const totalMin=data.reduce((s,o)=>s+o.dur,0);
+  const count=[...byDay.values()].reduce((s,o)=>s+o.count,0);
+  const summary=analyticsCard('Сводка');
+  const kpis=analyticsNode('div','analytics-summary');
+  [
+    [fmtDur(totalMin),'Без света'],
+    [String(count),'Отключений началось'],
+    [fmtDur(data.length?Math.max(...data.map(o=>o.dur)):0),'Самое долгое'],
+    [fmtDur(data.length?totalMin/data.length:0),'Средняя длительность']
+  ].forEach(([v,l])=>{
+    const box=analyticsNode('div','analytics-kpi');
+    box.append(analyticsNode('div','summary-value',v),analyticsNode('div','summary-label',l));
+    kpis.append(box);
   });
-  const maxWd = Math.max(...byWd);
-  if (maxWd > 0) {
-    const card = document.createElement('section');
-    card.className = 'analytics-card';
-    card.innerHTML = '<h3>ПО ДНЯМ НЕДЕЛИ</h3>';
-    const order = [1, 2, 3, 4, 5, 6, 0];
-    const rows = [];
-    order.forEach(i => {
-      if (byWd[i] === 0) return;
-      rows.push({
-        label: WD_SHORT[i],
-        valueText: fmtDur(byWd[i]),
-        pct: byWd[i] / maxWd * 100,
-        top: byWd[i] === maxWd
-      });
-    });
-    card.appendChild(buildBarList(rows));
-    analyticsPage.appendChild(card);
-  }
+  summary.append(kpis,analyticsNode('p','analytics-footnote','Учитываются записи с сервера и сохранённая история. Дни без записей не считаются днями со светом.'));
 
-  // ---- Топ-5 самых долгих (полная длительность, с переходом через полночь) ----
-  const top5 = [...all].sort((a, b) => (b.dur || 0) - (a.dur || 0)).slice(0, 5);
-  if (top5.length) {
-    const card = document.createElement('section');
-    card.className = 'analytics-card';
-    card.innerHTML = '<h3>ТОП-5 САМЫХ ДОЛГИХ ОТКЛЮЧЕНИЙ</h3>';
-    const maxDur = top5[0].dur || 1;
-    const rows = top5.map((o, i) => {
-      const startTs = o.start;
-      const endTs = o.end || (o.start + (o.dur || 0) * 60000);
-      const d1 = new Date(startTs);
-      const d2 = new Date(endTs);
-      const dateStr = d1.toLocaleDateString('ru-RU', {
-        timeZone: 'Europe/Kyiv', day: '2-digit', month: '2-digit', year: '2-digit'
-      });
-      const startStr = timeFormat(startTs);
-      const endStr = o.current ? 'сейчас' : timeFormat(endTs);
-      const crossDay = dateKeyOf(startTs) !== dateKeyOf(endTs) && !o.current;
-      const endLabel = crossDay
-        ? d2.toLocaleDateString('ru-RU', { timeZone: 'Europe/Kyiv', day: '2-digit', month: '2-digit' }) + ' ' + endStr
-        : endStr;
-      const label = (i + 1) + '. ' + dateStr + ' · ' + startStr + '–' + endLabel;
-      return {
-        label,
-        valueText: fmtDur(o.dur || 0),
-        pct: (o.dur || 0) / maxDur * 100,
-        twoLine: true
-      };
-    });
-    card.appendChild(buildBarList(rows));
-    analyticsPage.appendChild(card);
+  const dailyFrom=from<addCalendarDays(today,-29)?addCalendarDays(today,-29):from;
+  const days=[];
+  for(let k=dailyFrom;k<=today;k=addCalendarDays(k,1)){
+    const r=byDay.get(k);
+    days.push({key:k,label:analyticsDate(k),detail:analyticsDate(k,true)+(r?' · '+r.count+' началось':''),value:r?r.duration:null});
   }
+  const daily=analyticsCard('По дням','Время без света'+(dailyFrom>from?' · последние 30 дней':''));
+  analyticsChart(daily,'daily',days,{minWidth:days.length>10?days.length*41:0,showMissing:true});
+
+  const hours=analyticsCard('По времени суток','Суммарная длительность · интервалы по 2 часа');
+  analyticsChart(hours,'hours',byHour.map((v,i)=>({
+    key:String(i), label:pad(i*2), detail:pad(i*2)+':00 – '+(i===11?'24:00':pad(i*2+2)+':00'),value:v
+  })));
+
+  const weekdays=analyticsCard('По дням недели','Суммарное время без света');
+  analyticsChart(weekdays,'weekdays',[1,2,3,4,5,6,0].map(i=>({key:String(i),label:WD_SHORT[i],detail:WD_LONG[i],value:byWd[i]})));
+
+  const months=analyticsCard('По месяцам','Длительность или количество отключений');
+  months.append(analyticsSwitch('analytics-metric',[['duration','Без света'],['count','Отключения']],analyticsMonthMetric,k=>{
+    analyticsMonthMetric=k; renderAnalytics();
+  }));
+  const shortMonths=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
+  const monthKey=key=>key.slice(0,7);
+  const endMonth=monthKey(today);
+  function prevMonth(key,delta){
+    const [y,m]=key.split('-').map(Number);
+    return new Date(Date.UTC(y,m-1+delta,1)).toISOString().slice(0,7);
+  }
+  const oldestMonth=monthKey(from)>prevMonth(endMonth,-11)?monthKey(from):prevMonth(endMonth,-11);
+  const monthRows=[];
+  for(let k=oldestMonth;k<=endMonth;k=prevMonth(k,1)){
+    const [y,m]=k.split('-');
+    const r=byMonth.get(k);
+    monthRows.push({key:k,label:shortMonths[+m-1]+'\n'+y.slice(2),detail:MONTH_FULL[+m-1]+' '+y,value:r?r[analyticsMonthMetric]:null});
+  }
+  analyticsChart(months,'months',monthRows,{metric:analyticsMonthMetric, minWidth:monthRows.length>8?monthRows.length*40:0,showMissing:true});
+  if(oldestMonth>monthKey(from)) months.append(analyticsNode('p','analytics-footnote','Показаны последние 12 месяцев.'));
+
+  const top=analyticsCard('Самые долгие отключения','До 5 интервалов в выбранном периоде');
+  const ranked=[...data].sort((a,b)=>b.dur-a.dur).slice(0,5);
+  if(!ranked.length) top.append(analyticsNode('p','analytics-empty','Отключений не зафиксировано.'));
+  else {
+    const list=analyticsNode('div','ranking');
+    ranked.forEach((o,i)=>{
+      const row=analyticsNode('div','rank-row'), content=analyticsNode('div','');
+      const info=analyticsNode('div','rank-info');
+      const startKey=analyticsKey(o.start), endKey=analyticsKey(o.end);
+      const name=analyticsDate(startKey)+' · '+timeFormat(o.start)+' – '+(startKey!==endKey?analyticsDate(endKey)+' ':'')+timeFormat(o.end)+(o.current?(dataIsStale()?' (на момент обновления)':' (ещё идёт)'):'');
+      info.append(analyticsNode('span','rank-label',name),analyticsNode('span','rank-value',fmtDur(o.dur)));
+      const track=analyticsNode('div','rank-track'), fill=analyticsNode('i','');
+      fill.style.width=(o.dur/ranked[0].dur*100)+'%';
+      track.append(fill); content.append(info,track);
+      row.append(analyticsNode('span','rank-number',String(i+1).padStart(2,'0')),content);
+      list.append(row);
+    });
+    top.append(list);
+  }
+  analyticsPage.scrollTop=scrollTop;
+  analyticsPage.querySelectorAll('.chart-scroll').forEach(el=>{
+    el.scrollLeft=offsets[el.dataset.chart] ?? (el.dataset.chart==='daily'?el.scrollWidth:0);
+  });
+}
+function rememberAnalyticsCoverage(result) {
+  for(const d of [result.yesterday,result.today,...(result.days||[])]){
+    if(!d||!Number.isFinite(d.dayStart)||!Number.isFinite(d.dayEnd)) continue;
+    const start=Math.max(d.dayStart,d.knownFrom??d.dayStart),end=Math.min(d.dayEnd,result.now??nowMs());
+    if(end<=start) continue;
+    const key=analyticsKey(d.dayStart);
+    const bucket=historyCache[key]||(historyCache[key]={outages:[]});
+    bucket.coverage={start,end};
+  }
+  saveCache();
 }
 
 function receivePowerData(result) {
@@ -1794,6 +1786,7 @@ function receivePowerData(result) {
   if (result.yesterday && Array.isArray(result.yesterday.outages)) mergeOutagesIntoCache(result.yesterday.outages);
   if (Array.isArray(result.days)) result.days.forEach(d => { if (Array.isArray(d.outages)) mergeOutagesIntoCache(d.outages); });
 
+  rememberAnalyticsCoverage(result);
   updateBlurState();
   render();
   stopFastProbe();
