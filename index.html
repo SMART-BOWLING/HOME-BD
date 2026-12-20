@@ -650,7 +650,7 @@ body.analytics-mode #analyticsPage { display: flex; }
 body.analytics-mode {
   --bg: #f3f3f5; --text: #222329; --muted: #656771; --line: #e5e5e8;
   --hair: #eeedf0; --panel: #fff; --panel-edge: #e5e5e8;
-  --off: #30313a; --ok: #8f8f94; --bad: #4a4a4f; --warn: #db961e;
+  --off: #30313a; --ok: #8f8f94; --bad: #4a4a4f; --warn: #454549;
 }
 body.analytics-mode::before, body.analytics-mode::after,
 body.analytics-mode .beam-lamp, body.analytics-mode .dust { opacity: 0 !important; }
@@ -659,7 +659,7 @@ body.analytics-mode .status-icon svg { filter: none; }
 body.analytics-mode .status-icon::before { opacity: 0 !important; animation: none !important; }
 body.analytics-mode .si-glass { fill: rgba(120,125,135,.08); stroke: #8a8d93; }
 body.analytics-mode .si-cap { fill: #8a8d93; }
-body.analytics-mode .si-filament { stroke: #6a6d73; }
+body.analytics-mode .si-filament { stroke: #6a6d73; filter: none !important; }
 body.analytics-mode .head-btn { pointer-events: auto; }
 body.analytics-mode main.is-loading #statusBox > * { filter: none; opacity: 1; pointer-events: auto; }
 body.analytics-mode main.is-loading #statusBox::after { opacity: 0; }
@@ -687,40 +687,41 @@ body.analytics-mode main.is-loading #statusBox::after { opacity: 0; }
 .analytics-kpi { background: #f6f6f8; border-radius: 13px; padding: 13px; min-width: 0; }
 .analytics-kpi .summary-value { color: #272830; font-size: clamp(19px, 4.3vw, 29px); font-weight: 760; letter-spacing: -.8px; line-height: 1.2; overflow-wrap: anywhere; }
 .analytics-kpi .summary-label { color: #646672; font-size: 11px; margin-top: 5px; }
-.analytics-kpi:first-child { background: #fff3d9; }
-.analytics-kpi:first-child .summary-value { color: #80510a; }
-.analytics-summary + .analytics-footnote { margin-top: 12px; }
+.analytics-kpi:first-child { background: #e8e8eb; }
+.analytics-kpi:first-child .summary-value { color: #202024; }
+
 .analytics-metric { margin-bottom: 14px; }
+.analytics-metric button { white-space: normal; min-width: 0; line-height: 1.2; }
 .chart-frame { display: grid; grid-template-columns: 42px minmax(0,1fr); gap: 8px; }
-.chart-y { position: relative; height: 174px; font-size: 10px; color: #777983; }
+.chart-y { position: relative; height: 174px; font-size: 10px; color: #56565c; }
 .chart-y span { position: absolute; right: 0; transform: translateY(-50%); white-space: nowrap; }
 .chart-scroll { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; padding-top: 0; padding-bottom: 4px; }
 .chart-inner { position: relative; }
-.chart-grid { display: grid; grid-template-columns: repeat(var(--n),minmax(0,1fr)); position: relative; height: 174px; align-items: end; border-bottom: 1px solid #dcdce2; }
+.chart-grid { display: grid; grid-template-columns: repeat(var(--n),minmax(0,1fr)); position: relative; height: 174px; align-items: end; border-bottom: 1px solid #a6a6ad; }
 .chart-grid::before {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: repeating-linear-gradient(to top, #e9e9ee 0, #e9e9ee 1px, transparent 1px, transparent 25%);
-  border-top: 1px solid #e9e9ee;
+  background: repeating-linear-gradient(to top, #e0e0e4 0, #e0e0e4 1px, transparent 1px, transparent 25%);
+  border-top: 1px solid #e0e0e4;
 }
 .chart-column { position: relative; display: flex; align-items: flex-end; justify-content: center;
   height: 100%; padding: 0 3px; background: transparent; border: 0; cursor: pointer; min-width: 0;
 }
-.chart-column:focus-visible { outline: 2px solid #bd7d11; outline-offset: -2px; border-radius: 4px; }
-.chart-fill { display: block; width: 100%; max-width: 37px; border-radius: 5px 5px 1px 1px; background: #b7b9c3; transition: background .18s ease; }
-.chart-column.is-peak .chart-fill { background: #5d6272; }
-.chart-column.is-selected .chart-fill, .chart-column:hover .chart-fill { background: #e7a43d; }
+.chart-column:focus-visible { outline: 2px solid #525256; outline-offset: -2px; border-radius: 4px; }
+.chart-fill { display: block; width: 100%; max-width: 37px; border-radius: 5px 5px 1px 1px; background: #49494f; transition: background .18s ease; }
+.chart-column.is-peak .chart-fill { background: #2d2d32; }
+.chart-column.is-selected .chart-fill, .chart-column:hover .chart-fill { background: #19191c; }
 .chart-fill.is-zero { height: 2px !important; background: #c9cbd1; border-radius: 1px; }
-.chart-fill.is-missing { height: 7px !important; border: 1px dashed #b2b4bf; background: transparent !important; border-radius: 3px; }
+.chart-fill.is-missing { height: 7px !important; border: 1px dashed #77777d; background: transparent !important; border-radius: 3px; }
 .chart-labels { display: grid; grid-template-columns: repeat(var(--n),minmax(0,1fr)); padding-top: 8px; min-height: 28px; }
-.chart-labels span { font-size: 10px; text-align: center; color: #737580; line-height: 1.25; white-space: pre-line; }
+.chart-labels span { font-size: 10px; text-align: center; color: #595960; line-height: 1.25; white-space: pre-line; }
 .chart-readout { display: flex; gap: 10px; align-items: center; justify-content: space-between; min-height: 53px;
   padding: 10px 12px; background: #f5f5f7; border-radius: 12px; margin-top: 8px;
 }
 .chart-readout-label { color: #60626c; font-size: 11px; min-width: 0; }
 .chart-readout-value { font-size: 15px; font-weight: 720; color: #282a32; text-align: right; flex: 0 0 auto; }
-.chart-legend { display: flex; flex-wrap: wrap; gap: 5px 14px; font-size: 10px; color: #777983; margin-top: 10px; }
-.chart-legend i { display: inline-block; width: 9px; height: 9px; background: #b7b9c3; border-radius: 2px; margin-right: 4px; }
-.chart-legend i.missing { background: none; border: 1px dashed #a7a9b5; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 5px 14px; font-size: 10px; color: #56565c; margin-top: 10px; }
+.chart-legend i { display: inline-block; width: 9px; height: 9px; background: #49494f; border-radius: 2px; margin-right: 4px; }
+.chart-legend i.missing { background: none; border: 1px dashed #77777d; }
 .ranking { display: grid; gap: 16px; }
 .rank-row { display: grid; grid-template-columns: 20px minmax(0,1fr); gap: 9px; }
 .rank-number { font-size: 12px; font-weight: 700; color: #858791; padding-top: 1px; }
@@ -728,8 +729,8 @@ body.analytics-mode main.is-loading #statusBox::after { opacity: 0; }
 .rank-label { font-size: 12px; font-weight: 650; color: #41434e; overflow-wrap: anywhere; }
 .rank-value { font-size: 13px; font-weight: 740; text-align: right; flex: 0 0 auto; }
 .rank-track { height: 7px; border-radius: 4px; background: #f0f0f3; overflow: hidden; margin-top: 7px; }
-.rank-track i { display: block; height: 100%; background: #a8aab5; border-radius: 4px; }
-.rank-row:first-child .rank-track i { background: #e7a43d; }
+.rank-track i { display: block; height: 100%; background: #49494f; border-radius: 4px; }
+.rank-row:first-child .rank-track i { background: #19191c; }
 .analytics-empty { text-align: center; color: var(--muted); font-size: 13px; padding: 22px 6px; }
 @media (max-width: 720px) {
   #analyticsPage { gap: 10px; padding-right: 0; }
@@ -1555,7 +1556,7 @@ function analyticsChart(card, id, rows, {metric='duration', minWidth=0, showMiss
   const peak = rows.findIndex(r=>r.value===max && r.value>0);
   let selected = rows.findIndex(r=>r.key===analyticsSelected[id]);
   if (selected < 0) selected = peak >= 0 ? peak : Math.max(0,rows.findIndex(r=>r.value!==null));
-  const fmt = v => v === null ? 'Нет данных' : metric==='count' ? v.toLocaleString('ru-RU') : fmtDur(v);
+  const fmt = v => v === null ? 'Нет данных' : metric==='count' ? v.toLocaleString('ru-RU')+' шт.' : fmtDur(v);
   const frame = analyticsNode('div','chart-frame');
   const y = analyticsNode('div','chart-y');
   for(let i=0;i<=4;i++) {
@@ -1607,9 +1608,9 @@ function analyticsChart(card, id, rows, {metric='duration', minWidth=0, showMiss
   inner.append(grid,labels); scroll.append(inner); frame.append(y,scroll);
   card.append(frame,readout);
   choose(selected);
-  if (showMissing) {
+  if (showMissing && rows.some(r=>r.value===null)) {
     const leg=analyticsNode('div','chart-legend');
-    leg.innerHTML='<span><i></i>Есть записи</span><span><i class="missing"></i>Нет данных</span>';
+    leg.innerHTML='<span><i class="missing"></i>Нет данных</span>';
     card.append(leg);
   }
 }
@@ -1681,7 +1682,7 @@ function renderAnalytics(resetScroll=false) {
   const kpis=analyticsNode('div','analytics-summary');
   [
     [fmtDur(totalMin),'Без света'],
-    [String(count),'Отключений началось'],
+    [String(count),'Количество отключений'],
     [fmtDur(data.length?Math.max(...data.map(o=>o.dur)):0),'Самое долгое'],
     [fmtDur(data.length?totalMin/data.length:0),'Средняя длительность']
   ].forEach(([v,l])=>{
@@ -1689,7 +1690,7 @@ function renderAnalytics(resetScroll=false) {
     box.append(analyticsNode('div','summary-value',v),analyticsNode('div','summary-label',l));
     kpis.append(box);
   });
-  summary.append(kpis,analyticsNode('p','analytics-footnote','Учитываются записи с сервера и сохранённая история. Дни без записей не считаются днями со светом.'));
+  summary.append(kpis);
 
   const dailyFrom=from<addCalendarDays(today,-29)?addCalendarDays(today,-29):from;
   const days=[];
@@ -1697,21 +1698,17 @@ function renderAnalytics(resetScroll=false) {
     const r=byDay.get(k);
     days.push({key:k,label:analyticsDate(k),detail:analyticsDate(k,true)+(r?' · '+r.count+' началось':''),value:r?r.duration:null});
   }
-  const daily=analyticsCard('По дням','Время без света'+(dailyFrom>from?' · последние 30 дней':''));
+  const daily=analyticsCard('Без света по дням'+(dailyFrom>from?' · 30 дней':''));
   analyticsChart(daily,'daily',days,{minWidth:days.length>10?days.length*41:0,showMissing:true});
 
-  const hours=analyticsCard('По времени суток','Суммарная длительность · интервалы по 2 часа');
+  const hours=analyticsCard('Без света по времени суток');
   analyticsChart(hours,'hours',byHour.map((v,i)=>({
     key:String(i), label:pad(i*2), detail:pad(i*2)+':00 – '+(i===11?'24:00':pad(i*2+2)+':00'),value:v
   })));
 
-  const weekdays=analyticsCard('По дням недели','Суммарное время без света');
+  const weekdays=analyticsCard('Без света по дням недели');
   analyticsChart(weekdays,'weekdays',[1,2,3,4,5,6,0].map(i=>({key:String(i),label:WD_SHORT[i],detail:WD_LONG[i],value:byWd[i]})));
 
-  const months=analyticsCard('По месяцам','Длительность или количество отключений');
-  months.append(analyticsSwitch('analytics-metric',[['duration','Без света'],['count','Отключения']],analyticsMonthMetric,k=>{
-    analyticsMonthMetric=k; renderAnalytics();
-  }));
   const shortMonths=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
   const monthKey=key=>key.slice(0,7);
   const endMonth=monthKey(today);
@@ -1726,10 +1723,14 @@ function renderAnalytics(resetScroll=false) {
     const r=byMonth.get(k);
     monthRows.push({key:k,label:shortMonths[+m-1]+'\n'+y.slice(2),detail:MONTH_FULL[+m-1]+' '+y,value:r?r[analyticsMonthMetric]:null});
   }
+  const months=analyticsCard('По месяцам'+(oldestMonth>monthKey(from)?' · 12 месяцев':''));
+  const displayedCount=monthRows.reduce((total,row)=>total+(byMonth.get(row.key)?.count||0),0);
+  months.append(analyticsSwitch('analytics-metric',[['duration','Без света'],['count','Количество отключений · '+displayedCount.toLocaleString('ru-RU')]],analyticsMonthMetric,k=>{
+    analyticsMonthMetric=k; renderAnalytics();
+  }));
   analyticsChart(months,'months',monthRows,{metric:analyticsMonthMetric, minWidth:monthRows.length>8?monthRows.length*40:0,showMissing:true});
-  if(oldestMonth>monthKey(from)) months.append(analyticsNode('p','analytics-footnote','Показаны последние 12 месяцев.'));
 
-  const top=analyticsCard('Самые долгие отключения','До 5 интервалов в выбранном периоде');
+  const top=analyticsCard('Топ-5 отключений по длительности');
   const ranked=[...data].sort((a,b)=>b.dur-a.dur).slice(0,5);
   if(!ranked.length) top.append(analyticsNode('p','analytics-empty','Отключений не зафиксировано.'));
   else {
