@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#fbfaf6">
 <meta name="mobile-web-app-capable" content="yes">
-<title>СВЕТ</title>
+<title>СВЕТ ДОМ</title>
 
 <link rel="icon" type="image/png" href="https://res.cloudinary.com/dplmdnxvk/image/upload/v1791547180/ohoyvxksr5jrytrqorox.png">
 <link rel="apple-touch-icon" href="https://res.cloudinary.com/dplmdnxvk/image/upload/v1791547180/ohoyvxksr5jrytrqorox.png">
@@ -274,7 +274,6 @@ body.analytics-mode .date-pick { display: none; }
 }
 .date-pick svg { width: 16px; height: 16px; flex: 0 0 16px; }
 .date-pick:hover { color: var(--text); }
-.date-pick.is-active { color: var(--text); border-color: var(--muted); }
 .date-pick-input {
   position: absolute;
   inset: 0;
@@ -694,10 +693,7 @@ body.analytics-mode #analyticsPage { display: flex; }
 .analytics-summary .summary-value { font-size: 22px; }
 .analytics-summary .summary-label { margin-top: 4px; }
 
-/* ==== БАРЫ: единая ширина подписи и значения для всего списка ====
-   --lbl-w и --val-w задаются из JS на .bar-list,
-   чтобы ВСЕ шкалы в списке имели одинаковые начало и конец.
-*/
+/* ==== БАРЫ: единая ширина подписи и значения для всего списка ==== */
 .bar-list {
   display: flex;
   flex-direction: column;
@@ -967,7 +963,6 @@ let analyticsMode = false;
 
 const WD_SHORT = ['ВС', 'ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ'];
 const WD_LONG  = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
-// Полные названия месяцев (без сокращений типа «дек»)
 const MONTH_FULL = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь',
                     'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
 
@@ -1136,6 +1131,9 @@ function dayFor(index, now = nowMs()) {
 
 function buildDaySwitch() {
   daySwitchEl.replaceChildren();
+  const todayStart = dayFor(WINDOW_COUNT - 1).dayStart;
+  const activeStart = selectedDateKey ? dateKeyToDayStart(selectedDateKey) : todayStart;
+
   for (let i = 0; i < WINDOW_COUNT; i++) {
     const d = dayFor(i);
     const btn = document.createElement('button');
@@ -1145,10 +1143,9 @@ function buildDaySwitch() {
     btn.textContent = WD_SHORT[d.weekday];
     btn.title = WD_LONG[d.weekday] + ' · ' + new Date(d.dayStart).toLocaleDateString('ru-RU',{timeZone:'Europe/Kyiv'});
     if (i === WINDOW_COUNT - 1) btn.classList.add('is-today');
-    if (i === selectedIndex && !selectedDateKey) btn.classList.add('is-active');
+    if (d.dayStart === activeStart) btn.classList.add('is-active');
 
     btn.addEventListener('click', () => {
-      // ==== Клик по дню недели подставляет его дату в кнопку выбора даты ====
       selectedIndex = i;
       selectedDateKey = dateKeyOf(d.dayStart);
       document.querySelectorAll('.day-btn').forEach(b =>
@@ -1169,7 +1166,6 @@ function syncDatePickUI() {
   if (!btn || !input) return;
 
   const todayKey = dateKeyOf(dayFor(WINDOW_COUNT - 1).dayStart);
-  // Если пользователь выбрал дату — показываем её. Если не выбрал — сегодня.
   const key = selectedDateKey || todayKey;
   input.value = key;
   input.max = todayKey;
@@ -1177,7 +1173,7 @@ function syncDatePickUI() {
   const isToday = key === todayKey;
   if (isToday) label.textContent = 'Сегодня';
   else { const [y, m, d] = key.split('-'); label.textContent = d + '.' + m; }
-  btn.classList.toggle('is-active', !isToday);
+  // Обводку не включаем — кнопка просто показывает дату
 }
 
 function setSelectedByKey(key) {
@@ -1191,9 +1187,13 @@ function setSelectedByKey(key) {
   } else {
     selectedIndex = WINDOW_COUNT - 1;
   }
-  document.querySelectorAll('.day-btn').forEach(b =>
-    b.classList.toggle('is-active', !selectedDateKey && parseInt(b.dataset.idx, 10) === selectedIndex)
-  );
+  const todayStart = dayFor(WINDOW_COUNT - 1).dayStart;
+  const activeStart = selectedDateKey ? dateKeyToDayStart(selectedDateKey) : todayStart;
+  document.querySelectorAll('.day-btn').forEach(b => {
+    const i = parseInt(b.dataset.idx, 10);
+    const d = dayFor(i);
+    b.classList.toggle('is-active', d.dayStart === activeStart);
+  });
   syncDatePickUI();
   render();
 }
@@ -1502,7 +1502,6 @@ function collectAllOutages() {
   return dedupeOutages(all);
 }
 
-// Создаёт строку бара
 function makeBarRow({label, valueText, pct, top, twoLine, extra}) {
   const row = document.createElement('div');
   row.className = 'bar-row' + (top ? ' bar-top' : '') + (twoLine ? ' bar-two-line' : '');
@@ -1523,13 +1522,9 @@ function makeBarRow({label, valueText, pct, top, twoLine, extra}) {
   return row;
 }
 
-// Вычисляет единую ширину колонок для всего списка:
-// по самой длинной подписи и самому длинному значению.
-// Это гарантирует, что все шкалы в списке одинаковой длины.
 function buildBarList(rows) {
   const list = document.createElement('div');
   list.className = 'bar-list';
-
   if (!rows.length) return list;
 
   let maxLabelChars = 0;
@@ -1541,7 +1536,6 @@ function buildBarList(rows) {
     if (r.valueText && r.valueText.length > maxValueChars) maxValueChars = r.valueText.length;
   });
 
-  // Оценка ширины: символ ~6.2px при 12px, с запасом
   const lblPx = Math.max(40, Math.ceil(maxLabelChars * 6.6) + 6);
   const valPx = Math.max(48, Math.ceil(maxValueChars * 6.8) + 8);
 
@@ -1587,7 +1581,7 @@ function renderAnalytics() {
     '</div>';
   analyticsPage.appendChild(summaryCard);
 
-  // ---- По месяцам (полные названия, без сокращений) ----
+  // ---- По месяцам (полные названия) ----
   const byMonth = {};
   all.forEach(o => {
     const d = new Date(o.start);
@@ -1642,7 +1636,7 @@ function renderAnalytics() {
     analyticsPage.appendChild(card);
   }
 
-  // ---- По дням недели (короткие ПН ВТ …) ----
+  // ---- По дням недели ----
   const byWd = new Array(7).fill(0);
   all.forEach(o => {
     const d = new Date(o.start);
@@ -1668,7 +1662,7 @@ function renderAnalytics() {
     analyticsPage.appendChild(card);
   }
 
-  // ---- Топ-5 самых долгих отключений ----
+  // ---- Топ-5 ----
   const top5 = [...all].sort((a, b) => (b.dur || 0) - (a.dur || 0)).slice(0, 5);
   if (top5.length) {
     const card = document.createElement('section');
