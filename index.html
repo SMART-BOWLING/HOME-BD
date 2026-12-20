@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#fbfaf6">
+<meta name="mobile-web-app-capable" content="yes">
+<title>СВЕТ ДОМ</title>
+
+<link rel="icon" type="image/png" href="https://res.cloudinary.com/dplmdnxvk/image/upload/v1791547180/ohoyvxksr5jrytrqorox.png">
+<link rel="apple-touch-icon" href="https://res.cloudinary.com/dplmdnxvk/image/upload/v1791547180/ohoyvxksr5jrytrqorox.png">
+<link rel="apple-touch-icon" sizes="180x180" href="https://res.cloudinary.com/dplmdnxvk/image/upload/v1791547180/ohoyvxksr5jrytrqorox.png">
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%D0%AD%D0%BB%D0%B5%D0%BA%D1%82%D1%80%D0%BE%D0%BF%D0%B8%D1%82%D0%B0%D0%BD%D0%B8%D0%B5%22%2C%22short_name%22%3A%22%D0%AD%D0%BB%D0%B5%D0%BA%D1%82%D1%80%D0%BE%D0%BF%D0%B8%D1%82%D0%B0%D0%BD%D0%B8%D0%B5%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23fbfaf6%22%2C%22theme_color%22%3A%22%23fbfaf6%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A%2F%2Fres.cloudinary.com%2Fdplmdnxvk%2Fimage%2Fupload%2Fv1791545206%2Fdw1e1rktpt66vd8rsgzl.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%2C%22purpose%22%3A%22any%20maskable%22%7D%5D%7D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ГРАФИК">
+
+<style>
+*,
+*::before,
+*::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --light-x: 46px;
+  --light-y: 240px;
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  --bg: #fbfaf6;
+  --text: #16181d;
+  --muted: #7a7d85;
+  --line: #e8e5dc;
+  --hair: #eeece5;
+  --panel: rgba(255,255,255,.64);
+  --panel-edge: #e9e6dd;
+  --track: #ffe4a8;
+  --off: #1b1e25;
+  --ok: #10b981;
+  --bad: #e11d48;
+  --warn: #f59e0b;
+  height: 100vh;
+  height: 100dvh;
+  padding: 40px max(16px, calc((100vw - 760px) / 2)) 40px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums "tnum" 1;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  transition: background .6s ease, color .6s ease;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button, .day-btn, .seg, a {
+  touch-action: manipulation;
+}
+
+body.is-off {
+  --bg: #f1f0ee;
+  --text: #45454a;
+  --muted: #8f8f94;
+  --line: #dcdcde;
+  --hair: #e4e4e6;
+  --panel: rgba(255,255,255,.68);
+  --panel-edge: #d9d9db;
+  --off: #4a4a4f;
+  --ok: #8f8f94;
+  --bad: #4a4a4f;
+  --warn: #8f8f94;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(ellipse 145% 115% at var(--light-x) var(--light-y),
+    rgba(255,201,109,.34) 0%, rgba(255,221,158,.16) 26%,
+    rgba(255,238,208,.05) 52%, transparent 78%);
+  opacity: 0;
+  transition: opacity .8s ease;
+}
+body.is-on::before { opacity: 1; }
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(ellipse 130% 110% at var(--light-x) var(--light-y),
+    transparent 42%, rgba(80,60,20,.07) 100%);
+  opacity: 0;
+  transition: opacity .8s ease;
+}
+body.is-on::after { opacity: 1; }
+
+.wrap {
+  width: 100%;
+  max-width: 760px;
+  height: 100%;
+  margin: 0 auto;
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--panel-edge);
+  border-radius: 18px;
+  padding: 22px 24px;
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
+  transition: background .5s ease, border-color .5s ease, box-shadow .5s ease;
+  flex: 0 0 auto;
+}
+body.is-on .card { box-shadow: 0 1px 0 rgba(255,255,255,.8) inset; }
+
+.dash-card { position: relative; }
+
+.dash-card > * {
+  transition: filter .55s ease, opacity .55s ease;
+}
+
+main.is-loading .dash-card > * {
+  filter: blur(7px) saturate(.85);
+  opacity: .5;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.dash-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 6;
+  opacity: 0;
+  transition: opacity .4s ease;
+  background: linear-gradient(100deg,
+    rgba(255,255,255,0) 35%,
+    rgba(255,255,255,.55) 50%,
+    rgba(255,255,255,0) 65%);
+  background-size: 240% 100%;
+  animation: dashShimmer 1.9s linear infinite;
+}
+main.is-loading .dash-card::after { opacity: 1; }
+
+@keyframes dashShimmer {
+  0%   { background-position: 165% 0; }
+  100% { background-position: -65% 0; }
+}
+
+.status-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.status-left {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  min-width: 0;
+}
+
+.status-icon { width: 34px; height: 34px; flex: 0 0 34px; position: relative; display: grid; place-items: center; }
+.status-icon svg { width: 100%; height: 100%; position: relative; z-index: 2; overflow: visible; }
+.status-icon::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--glow, transparent), transparent 70%);
+  opacity: 0;
+}
+.status.on { --glow: rgba(255,186,74,.60); }
+.status.on .status-icon::before { opacity: 1; animation: statusPulse 2.5s ease-out infinite; }
+@keyframes statusPulse {
+  0% { transform: scale(.55); opacity: .7; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+.si-glass { fill: rgba(120,118,110,.12); stroke: var(--muted); stroke-width: 1.1; transition: fill .4s ease, stroke .4s ease; }
+.si-cap { fill: #9a8558; transition: fill .4s ease; }
+.si-filament { stroke: var(--muted); stroke-width: 1.2; transition: stroke .4s ease; }
+.status.on .si-glass { fill: rgba(255,210,124,.32); stroke: #e0a94e; }
+.status.on .si-cap { fill: #bb8a3d; }
+.status.on .si-filament { stroke: #ff9d1f; filter: drop-shadow(0 0 3px rgba(255,170,50,1)); }
+.status.on .status-icon svg { filter: drop-shadow(0 0 6px rgba(255,186,74,.95)) drop-shadow(0 0 18px rgba(255,186,74,.55)); }
+.status.off .si-glass { fill: rgba(120,125,135,.08); stroke: #8a8d93; }
+.status.off .si-cap { fill: #8a8d93; }
+.status.off .si-filament { stroke: #6a6d73; }
+.status.off .status-icon svg { filter: none; }
+
+.status-title { font-size: 23px; font-weight: 750; letter-spacing: -.6px; line-height: 1.1; }
+.status.on .status-title { color: #047857; }
+.status.off .status-title { color: #8a8f98; }
+body.is-off .status.off .status-title { color: var(--bad); }
+
+.day-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--hair);
+  border: 1px solid var(--panel-edge);
+  transition: background .4s ease, border-color .4s ease;
+  flex: 0 0 auto;
+}
+.day-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  padding: 5px 7px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background .25s ease, color .25s ease, box-shadow .25s ease;
+  white-space: nowrap;
+  min-width: 28px;
+  text-align: center;
+  line-height: 1;
+  touch-action: manipulation;
+}
+.day-btn:hover { color: var(--text); }
+.day-btn.is-active {
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgba(0,0,0,.07), 0 0 0 1px var(--panel-edge) inset;
+}
+.day-btn.is-today:not(.is-active) {
+  color: var(--text);
+  font-weight: 800;
+}
+body.is-off .day-btn.is-active { background: rgba(255,255,255,.85); }
+
+.section-title { margin-bottom: 18px; }
+.section-title h2 { font-size: 11px; font-weight: 750; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+
+.timeline-wrap { position: relative; }
+.timeline {
+  position: relative;
+  height: 44px;
+  background: var(--track);
+  border-radius: 8px;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28);
+  transition: background .5s ease, box-shadow .5s ease;
+  clip-path: inset(0 round 8px);
+  -webkit-clip-path: inset(0 round 8px);
+  contain: paint;
+}
+.seg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 2px;
+  max-width: 100%;
+  background: #4d515c;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10);
+  cursor: pointer;
+  transition: filter .15s ease;
+  height: 100%;
+  touch-action: manipulation;
+}
+.seg:hover { filter: brightness(1.25); }
+
+.future-mask {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  pointer-events: none;
+  z-index: 4;
+  background: rgba(251, 250, 246, 0.62);
+  backdrop-filter: saturate(0.35) brightness(1.02);
+  -webkit-backdrop-filter: saturate(0.35) brightness(1.02);
+  transition: opacity .3s ease;
+}
+.future-mask::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(-45deg, rgba(120,120,130,0.16) 0 1px, transparent 1px 7px);
+  opacity: .9;
+}
+body.is-off .future-mask { background: rgba(241, 240, 238, 0.66); }
+body.is-off .future-mask::after {
+  background-image: repeating-linear-gradient(-45deg, rgba(120,120,130,0.14) 0 1px, transparent 1px 7px);
+}
+.future-mask.no-data::before { display: none; }
+.future-mask::before { display: none; }
+
+.ticks { position: relative; height: 19px; margin-top: 9px; }
+.tick {
+  position: absolute;
+  transform: translateX(-50%);
+  font-size: 10px;
+  color: var(--muted);
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tick.major { color: var(--text); font-weight: 750; }
+.tick.edge-start { transform: translateX(-50%); }
+.tick.edge-end   { transform: translateX(-50%); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 17px; margin-top: 18px; color: var(--muted); font-size: 11px; }
+.legend span { display: flex; align-items: center; gap: 7px; }
+.legend i { width: 14px; height: 5px; border-radius: 3px; display: inline-block; }
+.legend .ok { background: var(--track); }
+.legend .off { background: #4d515c; }
+.legend .future {
+  background: repeating-linear-gradient(-45deg, rgba(120,120,130,.35) 0 1px, transparent 1px 5px), var(--bg);
+  box-shadow: inset 0 0 0 1px rgba(120,120,130,.25);
+}
+
+.report-card .section-title { margin-bottom: 14px; }
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  background: transparent;
+  border-radius: 0;
+  overflow: visible;
+  margin-top: 0;
+  text-align: center;
+}
+.summary-item {
+  background: transparent;
+  padding: 4px 2px 2px;
+  min-width: 0;
+  text-align: center;
+}
+.summary-value {
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: -.8px;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.summary-label {
+  margin-top: 7px;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: .01em;
+  line-height: 1.3;
+}
+
+.history-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.history {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120,120,130,.35) transparent;
+}
+.history::-webkit-scrollbar { width: 6px; }
+.history::-webkit-scrollbar-track { background: transparent; }
+.history::-webkit-scrollbar-thumb {
+  background: rgba(120,120,130,.30);
+  border-radius: 999px;
+}
+.history::-webkit-scrollbar-thumb:hover { background: rgba(120,120,130,.55); }
+
+.history-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 20px;
+  align-items: center;
+  padding: 15px 0;
+  border-top: 1px solid var(--hair);
+}
+.history-row:first-child { border-top: none; padding-top: 0; }
+.history-row:last-child { padding-bottom: 0; }
+.history-time { font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.history-duration { font-size: 14px; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.history-row.current .history-duration,
+.history-row.current .history-time { color: var(--bad); }
+.empty { text-align: center; padding: 20px 0; color: var(--muted); font-size: 13px; }
+
+.beam { position: fixed; inset: 0; pointer-events: none; z-index: 3; opacity: 0; transition: opacity .7s ease; }
+.beam-lamp {
+  background:
+    radial-gradient(circle 90px at var(--light-x) var(--light-y),
+      rgba(255,228,155,.78), rgba(255,216,140,.30) 45%, transparent 100%),
+    radial-gradient(ellipse 135% 115% at var(--light-x) var(--light-y),
+      rgba(255,205,110,.42), rgba(255,216,142,.22) 26%,
+      rgba(255,232,190,.07) 54%, transparent 82%);
+  mix-blend-mode: multiply;
+}
+body.is-on .beam-lamp { opacity: 1; }
+
+.dust {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 82vh;
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+  -webkit-mask-image: radial-gradient(ellipse 70% 95% at var(--light-x) var(--light-y), black, transparent 82%);
+  mask-image: radial-gradient(ellipse 70% 95% at var(--light-x) var(--light-y), black, transparent 82%);
+}
+body.is-on .dust { opacity: 1; }
+.dust i {
+  position: absolute;
+  top: 0;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(255,220,150,.9);
+  box-shadow: 0 0 6px rgba(255,205,120,.8);
+  animation: drift linear infinite;
+}
+@keyframes drift {
+  0% { transform: translate3d(0,-6vh,0) scale(.6); opacity: 0; }
+  12% { opacity: .9; }
+  70% { opacity: .7; }
+  100% { transform: translate3d(var(--dx),66vh,0) scale(1); opacity: 0; }
+}
+.dust i:nth-child(1) { left: 4%;  --dx: 26px;  animation-duration: 22s; }
+.dust i:nth-child(2) { left: 8%;  --dx: -34px; animation-duration: 28s; animation-delay: 3s; }
+.dust i:nth-child(3) { left: 12%; --dx: 20px;  animation-duration: 19s; animation-delay: 6s; }
+.dust i:nth-child(4) { left: 16%; --dx: -16px; animation-duration: 32s; animation-delay: 1s; }
+.dust i:nth-child(5) { left: 21%; --dx: 12px;  animation-duration: 24s; animation-delay: 8s; }
+.dust i:nth-child(6) { left: 26%; --dx: -22px; animation-duration: 27s; animation-delay: 4s; }
+.dust i:nth-child(7) { left: 31%; --dx: 24px;  animation-duration: 21s; animation-delay: 9s; }
+.dust i:nth-child(8) { left: 36%; --dx: -28px; animation-duration: 30s; animation-delay: 2s; }
+.dust i:nth-child(9) { left: 42%; --dx: 16px;  animation-duration: 25s; animation-delay: 11s; }
+.dust i:nth-child(10){ left: 48%; --dx: -8px;  animation-duration: 33s; animation-delay: 14s; }
+.dust i:nth-child(11){ left: 54%; --dx: 30px;  animation-duration: 26s; animation-delay: 12s; }
+.dust i:nth-child(12){ left: 60%; --dx: -20px; animation-duration: 29s; animation-delay: 7s; }
+
+@media (max-width: 720px) {
+  body { padding: 18px 14px 20px; }
+  .wrap { gap: 11px; }
+  .card { padding: 18px; border-radius: 15px; }
+
+  .status-card { gap: 10px; }
+  .status-left { gap: 12px; }
+  .status-icon { width: 28px; height: 28px; flex-basis: 28px; }
+  .status-title { font-size: 20px; }
+
+  .day-switch { width: 100%; order: 3; justify-content: space-between; }
+  .day-btn { flex: 1 1 0; padding: 7px 2px; font-size: 11px; min-width: 0; }
+
+  .timeline { height: 40px; }
+  .legend { gap: 12px; margin-top: 15px; }
+  .report-card .section-title { margin-bottom: 12px; }
+  .summary { gap: 10px; }
+  .summary-value { font-size: 22px; }
+  .summary-label { font-size: 10px; margin-top: 6px; }
+  .history-time { font-size: 14px; }
+  .history-duration { font-size: 13px; }
+  .section-title { margin-bottom: 15px; }
+  .tick:not(.major):not(.even) { display: none; }
+}
+
+@media (max-width: 390px) {
+  body { padding-left: 10px; padding-right: 10px; }
+  .card { padding: 16px; }
+  .summary { gap: 6px; }
+  .summary-value { font-size: 19px; }
+  .summary-label { font-size: 9px; margin-top: 5px; }
+  .legend { font-size: 10px; }
+  .day-btn { padding: 6px 1px; font-size: 10px; }
+  .status-title { font-size: 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+  .dust { display: none; }
+  .dash-card::after { animation: none; }
+}
+
+/* ===== Кнопка включения уведомлений ===== */
+#enableNotifications {
+  position: fixed;
+  bottom: max(20px, env(safe-area-inset-bottom, 20px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 999;
+  padding: 12px 24px;
+  border-radius: 999px;
+  background: #16181d;
+  color: #fff;
+  border: none;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: 0 6px 22px rgba(0,0,0,.25);
+  touch-action: manipulation;
+}
+#enableNotifications:active { transform: translateX(-50%) scale(.97); }
+</style>
+</head>
+<body class="is-off">
+
+<div class="beam beam-lamp"></div>
+<div class="dust" aria-hidden="true">
+  <i></i><i></i><i></i><i></i>
+  <i></i><i></i><i></i><i></i>
+  <i></i><i></i><i></i><i></i>
+</div>
+
+<button id="enableNotifications">🔔 Включить уведомления</button>
+
+<main class="wrap is-loading" id="mainWrap">
+  <header class="card status-card status on dash-card" id="statusBox">
+    <div class="status-left">
+      <span class="status-icon" id="lightSource" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path class="si-glass"
+            d="M12 2.5 C7.2 2.5 4 6 4 10 C4 12.8 5.4 15 7.4 16.6
+               L7.4 18 C7.4 18.8 7.9 19.4 8.8 19.4 L15.2 19.4
+               C16.1 19.4 16.6 18.8 16.6 18 L16.6 16.6
+               C18.6 15 20 12.8 20 10 C20 6 16.8 2.5 12 2.5 Z" />
+          <rect class="si-cap" x="8.5" y="19.6" width="7" height="2.4" rx=".5" />
+          <path class="si-filament"
+            d="M9.4 10 Q10.7 13.4 12 10 Q13.3 13.4 14.6 10"
+            fill="none" stroke-linecap="round" />
+        </svg>
+      </span>
+      <div class="status-title" id="statusTitle">Загрузка…</div>
+    </div>
+
+    <div class="day-switch" role="tablist" aria-label="День недели" id="daySwitch"></div>
+  </header>
+
+  <section class="card dash-card">
+    <div class="section-title"><h2>ГРАФИК</h2></div>
+    <div class="timeline-wrap">
+      <div class="timeline" id="timeline"></div>
+      <div class="ticks" id="ticks"></div>
+    </div>
+    <div class="legend">
+      <span><i class="ok"></i>свет был</span>
+      <span><i class="off"></i>не было света</span>
+      <span><i class="future"></i>нет данных / будущее</span>
+    </div>
+  </section>
+
+  <section class="card report-card dash-card">
+    <div class="section-title"><h2 id="reportTitle">Отчёт за сегодня</h2></div>
+    <div class="summary">
+      <div class="summary-item">
+        <div class="summary-value" id="outageCount">0</div>
+        <div class="summary-label">отключений</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-value" id="totalOutage">0ч 0м</div>
+        <div class="summary-label">без света</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-value" id="longestOutage">0ч 0м</div>
+        <div class="summary-label">самое долгое</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card dash-card history-card">
+    <div class="section-title"><h2>История отключений</h2></div>
+    <div class="history" id="history"></div>
+  </section>
+</main>
+
+<script>
+// ============================================================
+//  БЕЙДЖ НА ИКОНКЕ (iOS / Android PWA)
+// ============================================================
+function updateBadge(lightOn) {
+  if (!('setAppBadge' in navigator)) {
+    console.log('Badging API не поддерживается');
+    return;
+  }
+
+  // 1 — свет есть, 0 — света нет (iOS очищает бейдж при 0)
+  const value = lightOn ? 1 : 0;
+
+  navigator.setAppBadge(value)
+    .then(() => console.log('Бейдж обновлён:', value))
+    .catch(err => console.error('Ошибка установки бейджа:', err));
+}
+
+// ============================================================
+//  ЗАПРОС РАЗРЕШЕНИЯ НА УВЕДОМЛЕНИЯ — ТОЛЬКО ПО КНОПКЕ
+//  (iOS не показывает системное окно при автозапросе)
+// ============================================================
+const notifBtn = document.getElementById('enableNotifications');
+
+function isStandalone() {
+  return window.navigator.standalone === true ||
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+}
+
+function refreshNotifButton() {
+  if (!notifBtn) return;
+
+  // Нет API уведомлений (например, обычная вкладка Safari на iOS)
+  if (!('Notification' in window)) {
+    notifBtn.style.display = 'none';
+    return;
+  }
+
+  // Разрешение уже выдано или отклонено — кнопка не нужна
+  if (Notification.permission !== 'default') {
+    notifBtn.style.display = 'none';
+    return;
+  }
+
+  // Показываем кнопку только в режиме приложения с домашнего экрана
+  if (isStandalone()) {
+    notifBtn.style.display = 'block';
+  } else {
+    notifBtn.style.display = 'none';
+  }
+}
+
+notifBtn?.addEventListener('click', () => {
+  if (!('Notification' in window)) {
+    alert('Этот браузер не поддерживает уведомления. Откройте приложение с иконки на рабочем столе.');
+    return;
+  }
+
+  // ⚠️ requestPermission() должен вызываться прямо в обработчике клика
+  Notification.requestPermission().then(permission => {
+    console.log('Разрешение на уведомления:', permission);
+    refreshNotifButton();
+
+    // Сразу обновляем бейдж после получения разрешения
+    if (permission === 'granted' && payload) {
+      const stale = dataIsStale();
+      const now = stale ? (lastSyncAt - serverSkew) : nowMs();
+      const lightOn = payload.hasData && (now - payload.lastConnection <= 90000);
+      updateBadge(lightOn);
+    }
+  }).catch(err => {
+    console.error('Ошибка запроса разрешения:', err);
+  });
+});
+
+// Проверяем состояние кнопки при загрузке и при возврате в приложение
+refreshNotifButton();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') refreshNotifButton();
+});
+
+// ============================================================
+//  API (дашборд)
+// ============================================================
+const POWER_API_URL = 'https://ewcqgzagukstaotmagpg.supabase.co/rest/v1/esp_timestamps';
+const SUPABASE_KEY = 'sb_publishable_ZvYYXAB134dKxQpZW6CWDA_bbsFg6gg';
+const DEVICE_ID = 'esp32-01';
+const pad = n => String(n).padStart(2, '0');
+
+const DATA_STALE_MS = 45000;
+const NORMAL_POLL_INTERVAL = 30000;
+const DAY_MS = 86400000;
+
+const FAST_PROBE_STEPS = [2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000,
+                          2000, 2000, 2000, 2000, 2000, 2000, 2000,
+                          3000, 3000, 3000, 3000, 3000, 3000, 3000, 3000, 3000, 3000,
+                          5000, 5000, 5000, 5000, 5000, 5000,
+                          8000, 8000, 8000, 8000,
+                          15000, 15000, 15000,
+                          30000, 30000,
+                          60000, 60000, 60000, 60000];
+
+const WINDOW_COUNT = 8;
+const CACHE_KEY = 'svetdom_supabase_cache_v2';
+
+let serverSkew = 0;
+let payload = null;
+let loading = false;
+
+let selectedIndex = WINDOW_COUNT - 1;
+
+let lastSyncAt = 0;
+let lastRequestFailed = false;
+
+const mainWrap = document.getElementById('mainWrap');
+const daySwitchEl = document.getElementById('daySwitch');
+
+const WD_SHORT = ['ВС', 'ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ'];
+const WD_LONG  = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
+
+// ============================================================
+//  КЭШ ИСТОРИИ (localStorage)
+// ============================================================
+let historyCache = {};
+
+function loadCache() {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch (e) { return {}; }
+}
+
+function saveCache() {
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(historyCache)); }
+  catch (e) { }
+}
+
+function dateKeyOf(ts) {
+  const d = new Date(ts);
+  return d.getFullYear() + '-' +
+         String(d.getMonth() + 1).padStart(2, '0') + '-' +
+         String(d.getDate()).padStart(2, '0');
+}
+
+function dedupeOutages(list) {
+  const map = new Map();
+  list.forEach(o => {
+    if (!o || typeof o.start !== 'number') return;
+    const prev = map.get(o.start);
+    if (!prev) {
+      map.set(o.start, { ...o });
+    } else {
+      const end = Math.max(prev.end || 0, o.end || 0) || prev.end || o.end;
+      map.set(o.start, {
+        start: o.start,
+        end: end,
+        dur: Math.max(prev.dur || 0, o.dur || 0),
+        current: !!(prev.current || o.current)
+      });
+    }
+  });
+  return [...map.values()].sort((a, b) => a.start - b.start);
+}
+
+function mergeOutagesIntoCache(outages) {
+  if (!Array.isArray(outages)) return;
+  outages.forEach(o => {
+    if (typeof o.start !== 'number') return;
+    const key = dateKeyOf(o.start);
+    if (!historyCache[key]) historyCache[key] = { outages: [] };
+    const bucket = historyCache[key];
+    const idx = bucket.outages.findIndex(x => x.start === o.start);
+    const merged = {
+      start: o.start, end: o.end, dur: o.dur, current: !!o.current
+    };
+    if (idx === -1) bucket.outages.push(merged);
+    else bucket.outages[idx] = merged;
+  });
+  saveCache();
+}
+
+function outagesFromCache(dayStart, dayEnd) {
+  const result = [];
+  const startKey = dateKeyOf(dayStart);
+  const endKey   = dateKeyOf(dayEnd - 1);
+  Object.keys(historyCache).forEach(key => {
+    if (key < startKey || key > endKey) return;
+    const bucket = historyCache[key];
+    if (!bucket || !Array.isArray(bucket.outages)) return;
+    bucket.outages.forEach(o => {
+      if (o.end > dayStart && o.start < dayEnd) {
+        result.push({ ...o });
+      }
+    });
+  });
+  return dedupeOutages(result);
+}
+
+// ============================================================
+//  АДАПТИВНОЕ ЗОНДИРОВАНИЕ
+// ============================================================
+let fastProbeActive = false;
+let fastProbeTimer = null;
+let fastProbeStep = 0;
+
+function startFastProbe(reset = false) {
+  if (reset) fastProbeStep = 0;
+  if (fastProbeActive) return;
+  fastProbeActive = true;
+  runFastProbe();
+}
+
+function stopFastProbe() {
+  fastProbeActive = false;
+  fastProbeStep = 0;
+  if (fastProbeTimer) { clearTimeout(fastProbeTimer); fastProbeTimer = null; }
+}
+
+function nextFastProbeDelay() {
+  const i = Math.min(fastProbeStep, FAST_PROBE_STEPS.length - 1);
+  const delay = FAST_PROBE_STEPS[i];
+  if (fastProbeStep < FAST_PROBE_STEPS.length - 1) fastProbeStep++;
+  return delay;
+}
+
+function runFastProbe() {
+  if (!fastProbeActive) return;
+  if (loading) { fastProbeTimer = setTimeout(runFastProbe, 400); return; }
+  refreshPowerData();
+  if (fastProbeActive) {
+    fastProbeTimer = setTimeout(runFastProbe, nextFastProbeDelay());
+  }
+}
+
+// ============================================================
+//  СОСТОЯНИЕ БЛЮРА
+// ============================================================
+function dataIsStale() {
+  if (!payload) return true;
+  if (lastRequestFailed) return true;
+  return (Date.now() - lastSyncAt) > DATA_STALE_MS;
+}
+
+function updateBlurState() {
+  mainWrap.classList.toggle('is-loading', dataIsStale());
+}
+
+// ============================================================
+//  ОФФЛАЙН / ОНЛАЙН
+// ============================================================
+window.addEventListener('offline', () => {
+  lastRequestFailed = true;
+  updateBlurState();
+  if (payload) render();
+  startFastProbe(true);
+});
+
+window.addEventListener('online', () => {
+  refreshPowerData();
+  startFastProbe(true);
+});
+
+if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+  lastRequestFailed = true;
+  updateBlurState();
+  startFastProbe(true);
+}
+
+function nowMs() { return Date.now() - serverSkew; }
+function tz() { return payload?.timezone || 'Europe/Kyiv'; }
+
+function timeFormat(ts, seconds = false) {
+  const options = {
+    timeZone: tz(),
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+  };
+  if (seconds) options.second = '2-digit';
+  return new Intl.DateTimeFormat('ru-RU', options).format(new Date(ts));
+}
+
+function fmtDur(min) {
+  if (min <= 0) return '0ч 0м';
+  const rounded = Math.round(min);
+  if (rounded === 0) return 'меньше минуты';
+  if (rounded < 60) return rounded + ' мин';
+  const h = Math.floor(rounded / 60), m = rounded % 60;
+  return h + 'ч ' + m + 'м';
+}
+
+const kyivDate = new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Kyiv', year:'numeric', month:'2-digit', day:'2-digit'});
+function kyivMidnight(offset, now = nowMs()) {
+  const parts = Object.fromEntries(kyivDate.formatToParts(new Date(now)).map(p => [p.type,p.value]));
+  const target = Date.UTC(+parts.year,+parts.month-1,+parts.day+offset);
+  let t = target;
+  const f = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Kyiv',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+  for(let i=0;i<3;i++) {
+    const p = Object.fromEntries(f.formatToParts(new Date(t)).map(x=>[x.type,x.value]));
+    t += target-Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second);
+  }
+  return t;
+}
+function dayFor(index, now = nowMs()) {
+  const offset = index-WINDOW_COUNT+1;
+  const dayStart = kyivMidnight(offset,now), dayEnd = kyivMidnight(offset+1,now);
+  const weekday = new Date(dayStart+12*3600000).getUTCDay();
+  return {index,dayStart,dayEnd,weekday};
+}
+
+function buildDaySwitch() {
+  daySwitchEl.replaceChildren();
+
+  for (let i = 0; i < WINDOW_COUNT; i++) {
+    const d = dayFor(i);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'day-btn';
+    btn.dataset.idx = String(i);
+    btn.textContent = WD_SHORT[d.weekday];
+    btn.title = WD_LONG[d.weekday] + ' · ' + new Date(d.dayStart).toLocaleDateString('ru-RU',{timeZone:'Europe/Kyiv'});
+    if (i === WINDOW_COUNT - 1) btn.classList.add('is-today');
+    if (i === selectedIndex) btn.classList.add('is-active');
+
+    btn.addEventListener('click', () => {
+      if (i === selectedIndex) return;
+      selectedIndex = i;
+      document.querySelectorAll('.day-btn').forEach(b =>
+        b.classList.toggle('is-active', parseInt(b.dataset.idx, 10) === i)
+      );
+      render();
+    });
+
+    daySwitchEl.appendChild(btn);
+  }
+}
+
+function getRange() {
+  const d = dayFor(selectedIndex);
+  const wdName = WD_LONG[d.weekday] || 'день';
+
+  let outages = [];
+  let source = 'none';
+  let knownFrom = d.dayStart;
+
+  if (payload && Array.isArray(payload.days)) {
+    const hit = payload.days.find(x => x.dayStart === d.dayStart);
+    if (hit) {
+      outages = (hit.outages || []).map(o => ({ ...o }));
+      knownFrom = hit.knownFrom ?? d.dayStart;
+      source = 'server';
+    }
+  }
+
+  if (source === 'none' && payload && payload.today &&
+      payload.today.dayStart === d.dayStart &&
+      payload.today.dayEnd   === d.dayEnd) {
+    outages = (payload.today.outages || []).map(o => ({ ...o }));
+    source = 'server';
+  } else if (source === 'none' && payload && payload.yesterday &&
+             payload.yesterday.dayStart === d.dayStart &&
+             payload.yesterday.dayEnd   === d.dayEnd) {
+    outages = (payload.yesterday.outages || []).map(o => ({ ...o }));
+    source = 'server';
+  }
+
+  if (source === 'none' && !payload) {
+    const cached = outagesFromCache(d.dayStart, d.dayEnd);
+    if (cached.length) { outages = cached; source = 'cache'; }
+    else {
+      const key = dateKeyOf(d.dayStart);
+      if (historyCache[key]) { outages = []; source = 'cache'; }
+    }
+  }
+
+  outages = dedupeOutages(outages);
+
+  return {
+    ...d,
+    outages,
+    source,
+    knownFrom,
+    isToday: selectedIndex === WINDOW_COUNT - 1,
+    title: 'Отчёт за ' + wdName,
+    emptyText: source === 'none'
+      ? 'Нет данных за этот день'
+      : 'В ' + wdName + ' отключений не было'
+  };
+}
+
+function render() {
+  buildDaySwitch();
+
+  const timeline = document.getElementById('timeline');
+  const ticks = document.getElementById('ticks');
+
+  if (!payload) {
+    timeline.replaceChildren();
+    ticks.replaceChildren();
+
+    const label = document.createElement('div');
+    label.style.cssText =
+      'position:absolute;inset:0;display:grid;place-items:center;' +
+      'z-index:6;font-size:12px;font-weight:650;color:var(--muted);' +
+      'pointer-events:none;letter-spacing:.04em;padding:0 12px;text-align:center;';
+    label.textContent = lastRequestFailed ? 'Ошибка подключения к Supabase' : 'Загрузка данных…';
+    timeline.appendChild(label);
+
+    document.getElementById('outageCount').textContent = '—';
+    document.getElementById('totalOutage').textContent = '—';
+    document.getElementById('longestOutage').textContent = '—';
+
+    const history = document.getElementById('history');
+    history.replaceChildren();
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = 'Ждём ответа сервера…';
+    history.appendChild(empty);
+    return;
+  }
+
+  const stale = dataIsStale();
+  const now = stale ? (lastSyncAt - serverSkew) : nowMs();
+
+  const range = getRange();
+  const dayStart = range.dayStart;
+  const dayEnd = range.dayEnd;
+  const windowMs = Math.max(1, dayEnd - dayStart);
+  const lastConnection = payload.lastConnection;
+  const lightOn = payload.hasData && (now - lastConnection <= 90000);
+  const onlineStatus = payload.hasData ? lightOn : null;
+  const outages = range.outages.map(o => ({ ...o }));
+
+  document.body.classList.toggle('is-on', lightOn);
+  document.body.classList.toggle('is-off', !lightOn);
+
+  // 👇 ОБНОВЛЕНИЕ БЕЙДЖА
+  updateBadge(lightOn);
+
+  document.getElementById('reportTitle').textContent = range.title;
+
+  const statusBox = document.getElementById('statusBox');
+  const statusTitle = document.getElementById('statusTitle');
+  statusBox.className = 'card status-card status dash-card ' + (lightOn ? 'on' : 'off');
+
+  if (stale) statusTitle.textContent = 'Нет связи с базой';
+  else if (onlineStatus === null) statusTitle.textContent = 'Нет данных';
+  else if (lightOn) statusTitle.textContent = 'Свет есть';
+  else statusTitle.textContent = 'Света нет';
+
+  timeline.replaceChildren();
+  ticks.replaceChildren();
+
+  for (let h = 0; h <= 24; h++) {
+    const el = document.createElement('div');
+    el.className = 'tick';
+    if (h % 6 === 0) el.classList.add('major');
+    if (h % 2 === 0) el.classList.add('even');
+    el.style.left = (h / 24 * 100) + '%';
+    if (h === 0) { el.classList.add('edge-start'); el.textContent = '00'; }
+    else if (h === 24) { el.classList.add('edge-end'); el.textContent = '00'; }
+    else el.textContent = pad(h);
+    ticks.appendChild(el);
+  }
+
+  if (!payload.hasData) {
+    const noData = document.createElement('div');
+    noData.className = 'future-mask no-data';
+    noData.style.left = '0%';
+    noData.style.right = '0%';
+    timeline.appendChild(noData);
+
+    const label = document.createElement('div');
+    label.style.cssText =
+      'position:absolute;inset:0;display:grid;place-items:center;' +
+      'z-index:6;font-size:12px;font-weight:650;color:var(--muted);' +
+      'pointer-events:none;letter-spacing:.04em;';
+    label.textContent = 'нет данных — ESP8266 ещё не отправлял отметки';
+    timeline.appendChild(label);
+
+    document.getElementById('outageCount').textContent = '—';
+    document.getElementById('totalOutage').textContent = '—';
+    document.getElementById('longestOutage').textContent = '—';
+
+    const history = document.getElementById('history');
+    history.replaceChildren();
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = 'В таблице пока нет ни одной отметки от ESP8266';
+    history.appendChild(empty);
+    return;
+  }
+
+  if (range.source === 'none') {
+    const label = document.createElement('div');
+    label.style.cssText =
+      'position:absolute;inset:0;display:grid;place-items:center;' +
+      'z-index:6;font-size:12px;font-weight:650;color:var(--muted);' +
+      'pointer-events:none;letter-spacing:.02em;padding:0 12px;text-align:center;line-height:1.4;';
+    label.textContent = 'Нет данных за этот день';
+    timeline.appendChild(label);
+
+    document.getElementById('outageCount').textContent = '—';
+    document.getElementById('totalOutage').textContent = '—';
+    document.getElementById('longestOutage').textContent = '—';
+
+    const history = document.getElementById('history');
+    history.replaceChildren();
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = range.emptyText;
+    history.appendChild(empty);
+    return;
+  }
+
+  if (range.knownFrom > dayStart) {
+    const mask = document.createElement('div');
+    mask.className = 'future-mask no-data';
+    mask.style.left = '0%';
+    mask.style.right = (100-(range.knownFrom-dayStart)/windowMs*100)+'%';
+    mask.title = 'Нет данных до первой отметки';
+    timeline.appendChild(mask);
+  }
+  outages.forEach(o => {
+    const start = Math.max(dayStart, o.start);
+    const end = Math.min(dayEnd, o.end);
+    if (end <= start) return;
+
+    let leftPct = ((start - dayStart) / windowMs) * 100;
+    let widthPct = ((end - start) / windowMs) * 100;
+
+    if (leftPct < 0) { widthPct += leftPct; leftPct = 0; }
+    if (leftPct + widthPct > 100) { widthPct = 100 - leftPct; }
+    if (widthPct <= 0) return;
+
+    const seg = document.createElement('div');
+    seg.className = 'seg';
+    seg.style.left = leftPct + '%';
+    const finalWidth = Math.max(0.2, widthPct);
+    seg.style.width = Math.min(finalWidth, 100 - leftPct) + '%';
+    seg.title = timeFormat(o.start) + ' → ' +
+      (o.current ? 'сейчас' : timeFormat(o.end)) + ' · ' + fmtDur(o.dur);
+    timeline.appendChild(seg);
+  });
+
+  if (range.isToday && windowMs > 0) {
+    const pct = Math.min(100, Math.max(0, (now - dayStart) / windowMs * 100));
+    if (pct < 100) {
+      const mask = document.createElement('div');
+      mask.className = 'future-mask';
+      mask.style.left = pct + '%';
+      timeline.appendChild(mask);
+    }
+  }
+
+  document.getElementById('outageCount').textContent = outages.length;
+  document.getElementById('totalOutage').textContent =
+    fmtDur(outages.reduce((total, o) => total + o.dur, 0));
+  document.getElementById('longestOutage').textContent =
+    fmtDur(outages.length ? Math.max(...outages.map(o => o.dur)) : 0);
+
+  const history = document.getElementById('history');
+  history.replaceChildren();
+  if (!outages.length) {
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = range.emptyText;
+    history.appendChild(empty);
+  } else {
+    [...outages].reverse().forEach(o => {
+      const row = document.createElement('div');
+      row.className = 'history-row' + (o.current ? ' current' : '');
+      const left = document.createElement('div');
+      const time = document.createElement('div');
+      time.className = 'history-time';
+      time.textContent = timeFormat(o.start) + ' → ' +
+        (o.current ? 'сейчас' : timeFormat(o.end));
+      left.appendChild(time);
+      const duration = document.createElement('div');
+      duration.className = 'history-duration';
+      duration.textContent = fmtDur(o.dur);
+      row.append(left, duration);
+      history.appendChild(row);
+    });
+  }
+}
+
+let requestSerial = 0;
+
+function receivePowerData(result) {
+  if (!result || result.error) {
+    reportPowerError(new Error(result?.error || 'Пустой ответ сервера'));
+    return;
+  }
+  payload = result;
+  lastSyncAt = Date.now();
+  lastRequestFailed = false;
+  if (typeof result.now === 'number') serverSkew = Date.now() - result.now;
+  loading = false;
+
+  if (Array.isArray(result.days)) {
+    result.days.forEach(d => {
+      if (Array.isArray(d.outages)) d.outages = dedupeOutages(d.outages);
+    });
+  }
+  if (result.today && Array.isArray(result.today.outages)) {
+    result.today.outages = dedupeOutages(result.today.outages);
+  }
+  if (result.yesterday && Array.isArray(result.yesterday.outages)) {
+    result.yesterday.outages = dedupeOutages(result.yesterday.outages);
+  }
+
+  if (result.today && Array.isArray(result.today.outages)) {
+    mergeOutagesIntoCache(result.today.outages);
+  }
+  if (result.yesterday && Array.isArray(result.yesterday.outages)) {
+    mergeOutagesIntoCache(result.yesterday.outages);
+  }
+  if (Array.isArray(result.days)) {
+    result.days.forEach(d => {
+      if (Array.isArray(d.outages)) mergeOutagesIntoCache(d.outages);
+    });
+  }
+
+  updateBlurState();
+  render();
+  stopFastProbe();
+}
+
+function reportPowerError(error) {
+  loading = false;
+  lastRequestFailed = true;
+  console.error('Ошибка загрузки отметок:', error);
+  updateBlurState();
+  render();
+  startFastProbe();
+}
+
+async function refreshPowerData() {
+  if (loading) return;
+  loading = true;
+  const controller = new AbortController();
+  const timeout = setTimeout(()=>controller.abort(), 30000);
+  try {
+    const headers = {apikey: SUPABASE_KEY};
+    async function read(params) {
+      const res = await fetch(POWER_API_URL+'?'+new URLSearchParams(params), {headers,signal:controller.signal,cache:'no-store'});
+      if (!res.ok) throw new Error('Supabase HTTP '+res.status+': '+await res.text());
+      return res.json();
+    }
+    const now = Date.now();
+    const start = dayFor(0,now).dayStart;
+    const base = {select:'device_time',device_id:'eq.'+DEVICE_ID};
+    const previous = await read({...base,device_time:'lt.'+new Date(start).toISOString(),order:'device_time.desc',limit:1});
+    const rows = [...previous];
+    let cursor = new Date(start-1).toISOString();
+    while(true) {
+      const page = await read({...base,device_time:'gt.'+cursor,order:'device_time.asc',limit:1000});
+      if (!page.length) break;
+      rows.push(...page);
+      const next = page[page.length-1].device_time;
+      if (next===cursor) throw new Error('Ошибка пагинации');
+      cursor=next;
+    }
+    const times = [...new Set(rows.map(r=>Date.parse(r.device_time)).filter(t=>Number.isFinite(t)&&t<=now))].sort((a,b)=>a-b);
+    const gaps=[];
+    for(let i=1;i<times.length;i++) {
+      if(times[i]-times[i-1]>90000) gaps.push({start:times[i-1]+60000,end:times[i],current:false});
+    }
+    const last=times[times.length-1];
+    if(times.length && now-last>90000) gaps.push({start:last+60000,end:now,current:true});
+    const days=[];
+    for(let i=0;i<WINDOW_COUNT;i++) {
+      const d=dayFor(i,now);
+      const knownFrom=Math.max(d.dayStart,times[0]??Infinity);
+      if(knownFrom>=Math.min(d.dayEnd,now)) continue;
+      days.push({...d,knownFrom,outages:gaps.filter(o=>o.end>d.dayStart&&o.start<d.dayEnd).map(o=>{
+        const start=Math.max(o.start,d.dayStart),end=Math.min(o.end,d.dayEnd);
+        return {start,end,dur:(end-start)/60000,current:o.current&&end===now};
+      })});
+    }
+    receivePowerData({now,timezone:'Europe/Kyiv',hasData:times.length>0,lastConnection:last??0,days});
+  } catch(error) { reportPowerError(error); }
+  finally {clearTimeout(timeout);}
+}
+
+const lightSource = document.getElementById('lightSource');
+function updateLightOrigin() {
+  if (!lightSource) return;
+  const r = lightSource.getBoundingClientRect();
+  const root = document.documentElement.style;
+  root.setProperty('--light-x', (r.left + r.width / 2).toFixed(1) + 'px');
+  root.setProperty('--light-y', (r.top + r.height / 2).toFixed(1) + 'px');
+}
+let lightRaf = null;
+function queueLightUpdate() {
+  if (lightRaf) return;
+  lightRaf = requestAnimationFrame(() => {
+    lightRaf = null;
+    updateLightOrigin();
+  });
+}
+updateLightOrigin();
+window.addEventListener('resize', queueLightUpdate);
+window.addEventListener('load', updateLightOrigin);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(updateLightOrigin);
+if (window.ResizeObserver) new ResizeObserver(queueLightUpdate).observe(document.body);
+
+(function preventDoubleTapZoom() {
+  document.addEventListener('dblclick', function (e) {
+    e.preventDefault();
+  }, { passive: false });
+
+  let lastTouchEnd = 0;
+  document.addEventListener('touchend', function (e) {
+    const now = Date.now();
+    if (now - lastTouchEnd <= 300) {
+      e.preventDefault();
+    }
+    lastTouchEnd = now;
+  }, { passive: false });
+
+  document.addEventListener('gesturestart', function (e) {
+    e.preventDefault();
+  });
+})();
+
+historyCache = loadCache();
+buildDaySwitch();
+refreshPowerData();
+
+setInterval(render, 15000);
+
+setInterval(() => {
+  if (fastProbeActive) return;
+  refreshPowerData();
+}, NORMAL_POLL_INTERVAL);
+
+setInterval(updateBlurState, 5000);
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    render();
+    refreshPowerData();
+    startFastProbe(true);
+  }
+});
+</script>
+</body>
+</html>
