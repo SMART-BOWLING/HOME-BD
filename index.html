@@ -1049,6 +1049,22 @@ function dedupeOutages(list) {
   });
   return [...map.values()].sort((a, b) => a.start - b.start);
 }
+// Склеивает куски одного отключения, разрезанные по границе дня
+function stitchOutages(list) {
+  const sorted = dedupeOutages(list);
+  const result = [];
+  for (const o of sorted) {
+    const last = result[result.length - 1];
+    if (last && Math.abs((last.end || 0) - o.start) < 1000) {
+      last.end = o.end;
+      last.dur = Math.max(0, (last.end - last.start) / 60000);
+      last.current = !!o.current;
+    } else {
+      result.push({ ...o });
+    }
+  }
+  return result;
+}
 function mergeOutagesIntoCache(outages) {
   if (!Array.isArray(outages)) return;
   outages.forEach(o => {
@@ -1533,7 +1549,7 @@ function collectAllOutages() {
     const bucket = historyCache[key];
     if (bucket && Array.isArray(bucket.outages)) all.push(...bucket.outages);
   });
-  return dedupeOutages(all);
+  return stitchOutages(all);
 }
 
 function makeBarRow({label, valueText, pct, top, twoLine, extra}) {
@@ -1732,7 +1748,7 @@ function renderAnalytics() {
     const maxDur = top5[0].dur || 1;
     const rows = top5.map((o, i) => {
       const startTs = o.start;
-      const endTs = o.current ? now : (o.end || o.start + (o.dur || 0) * 60000);
+      const endTs = o.end || (o.start + (o.dur || 0) * 60000);
       const d1 = new Date(startTs);
       const d2 = new Date(endTs);
       const dateStr = d1.toLocaleDateString('ru-RU', {
