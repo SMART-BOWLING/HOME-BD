@@ -137,7 +137,8 @@ body.is-on .card { box-shadow: 0 1px 0 rgba(255,255,255,.8) inset; }
   transition: filter .55s ease, opacity .55s ease;
 }
 
-main.is-loading .dash-card > * {
+main.is-loading .dash-card > *,
+main.is-history-loading #dashboardSections .dash-card > * {
   filter: blur(7px) saturate(.85);
   opacity: .5;
   pointer-events: none;
@@ -145,7 +146,7 @@ main.is-loading .dash-card > * {
   -webkit-user-select: none;
 }
 
-.dash-card::after {
+.dash-card::after, .analytics-loading::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -161,11 +162,15 @@ main.is-loading .dash-card > * {
   background-size: 240% 100%;
   animation: dashShimmer 1.9s linear infinite;
 }
-main.is-loading .dash-card::after { opacity: 1; }
-main.is-loading #statusBox > *, main.is-loading #dashboardSections .dash-card > * {
-  filter:none; opacity:1; pointer-events:auto;
-}
-main.is-loading #statusBox::after, main.is-loading #dashboardSections .dash-card::after { opacity:0; }
+main.is-loading .dash-card::after,
+main.is-history-loading #dashboardSections .dash-card::after,
+.analytics-loading::after { opacity: 1; }
+/* Navigation remains available to choose another date while the data loads. */
+main.is-loading #statusBox > * { filter:none; opacity:1; pointer-events:auto; }
+main.is-loading #statusBox .status-icon,
+main.is-loading #statusBox .status-title { filter:blur(7px) saturate(.85); opacity:.5; }
+main.is-loading #statusBox::after { opacity:1; }
+
 .analytics-retry { border:1px solid var(--panel-edge); padding:8px 14px; border-radius:9px; background:var(--hair); font:inherit; color:var(--text); cursor:pointer; display:block; margin:0 auto; }
 
 @keyframes dashShimmer {
@@ -666,7 +671,9 @@ body.analytics-mode .si-glass { fill: rgba(120,125,135,.08); stroke: #8a8d93; }
 body.analytics-mode .si-cap { fill: #8a8d93; }
 body.analytics-mode .si-filament { stroke: #6a6d73; filter: none !important; }
 body.analytics-mode .head-btn { pointer-events: auto; }
-body.analytics-mode main.is-loading #statusBox > * { filter: none; opacity: 1; pointer-events: auto; }
+body.analytics-mode main.is-loading #statusBox > *,
+body.analytics-mode main.is-loading #statusBox .status-icon,
+body.analytics-mode main.is-loading #statusBox .status-title { filter:none; opacity:1; pointer-events:auto; }
 body.analytics-mode main.is-loading #statusBox::after { opacity: 0; }
 .analytics-card {
   background: #fff; border: 1px solid var(--panel-edge); border-radius: 20px;
@@ -674,6 +681,23 @@ body.analytics-mode main.is-loading #statusBox::after { opacity: 0; }
 }
 .analytics-toolbar { display: flex; flex-direction: column; gap: 12px; padding: 2px 2px 0; }
 .analytics-toolbar h2 { font-size: 26px; font-weight: 750; letter-spacing: -.8px; }
+.analytics-month-picker {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.6fr); gap:8px;
+}
+.analytics-month-picker label { display:grid; gap:4px; font-size:11px; color:var(--muted); }
+.analytics-month-picker select {
+  appearance:none; -webkit-appearance:none; width:100%; min-width:0;
+  padding:11px 29px 11px 12px; border:1px solid var(--panel-edge); border-radius:10px;
+  font:inherit; font-size:13px; font-weight:650; color:var(--text); cursor:pointer;
+  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5l3.5 3.5 3.5-3.5' fill='none' stroke='%23656771' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 11px center;
+}
+.analytics-loading { position:relative; }
+.analytics-skeleton { display:grid; gap:12px; filter:blur(7px) saturate(.85); opacity:.5; }
+.analytics-skeleton .loading-kpis { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.analytics-skeleton .loading-kpis i { height:64px; border-radius:13px; background:#d8d8dc; }
+.analytics-skeleton .loading-bars { height:120px; display:flex; gap:9px; align-items:flex-end; padding:8px; }
+.analytics-skeleton .loading-bars i { flex:1; background:#c3c3c8; border-radius:5px 5px 1px 1px; }
+
 .analytics-period {
   display: flex; gap: 3px; background: #e9e9ed; border-radius: 12px; padding: 4px;
 }
@@ -710,9 +734,7 @@ body.analytics-mode main.is-loading #statusBox::after { opacity: 0; }
   height: 100%; padding: 0 3px; background: transparent; border: 0; cursor: pointer; min-width: 0;
 }
 .chart-column:focus-visible { outline: 2px solid #525256; outline-offset: -2px; border-radius: 4px; }
-.chart-fill { display: block; width: 100%; max-width: 37px; border-radius: 5px 5px 1px 1px; background: #49494f; transition: background .18s ease; }
-.chart-column.is-peak .chart-fill { background: #2d2d32; }
-.chart-column.is-selected .chart-fill, .chart-column:hover .chart-fill { background: #19191c; }
+.chart-fill { display: block; width: 100%; max-width: 37px; border-radius: 5px 5px 1px 1px; background: #49494f; }
 .chart-fill.is-zero { height: 2px !important; background: #c9cbd1; border-radius: 1px; }
 .chart-fill.is-missing { height: 7px !important; border: 1px dashed #77777d; background: transparent !important; border-radius: 3px; }
 .chart-labels { display: grid; grid-template-columns: repeat(var(--n),minmax(0,1fr)); padding-top: 8px; min-height: 28px; }
@@ -1003,6 +1025,7 @@ function dataIsStale() {
 }
 function updateBlurState() {
   mainWrap.classList.toggle('is-loading', dataIsStale());
+  mainWrap.classList.toggle('is-history-loading',!!selectedDateKey && historicalRequests.has(selectedDateKey));
 }
 
 window.addEventListener('offline', () => {
@@ -1132,7 +1155,7 @@ function setPage(mode) {
   document.body.classList.toggle('analytics-mode', analyticsMode);
   analysisBtn.classList.toggle('is-active', analyticsMode);
   if (analyticsMode) { renderAnalytics(); loadAnalyticsArchive(); }
-  else render();
+  else { cancelAnalyticsRequest(); render(); }
 }
 analysisBtn?.addEventListener('click', () => setPage('analytics'));
 backBtn?.addEventListener('click', () => { setPage('today'); setSelectedByKey(null); });
@@ -1168,6 +1191,7 @@ function getRange() {
 }
 
 function render() {
+  updateBlurState();
   buildDaySwitch();
   if (analyticsMode) renderAnalytics();
 
@@ -1356,6 +1380,7 @@ const analyticsTZ = new Intl.DateTimeFormat('en-GB', {
   hour: '2-digit', minute: '2-digit', hourCycle: 'h23', weekday: 'short'
 });
 let analyticsPeriod = 'all';
+let analyticsMonth = null;
 const analyticsSelected = {};
 const analyticsFirstKey = 'svetdom_first_record_v1';
 let analyticsFirstRecord = null;
@@ -1386,20 +1411,39 @@ function updateAnalyticsFirstRecord(result) {
   firstRecordConfirmed = true;
   try { localStorage.setItem(analyticsFirstKey,JSON.stringify({first,empty})); } catch (_) {}
 }
+function monthChoices(year, first, today) {
+  const min=year===first.slice(0,4)?Number(first.slice(5,7)):1;
+  const max=year===today.slice(0,4)?Number(today.slice(5,7)):12;
+  return Array.from({length:Math.max(0,max-min+1)},(_,i)=>pad(min+i));
+}
+function validAnalyticsMonth(first,today) {
+  const min=first.slice(0,7), max=today.slice(0,7);
+  if(!analyticsMonth || analyticsMonth>max) analyticsMonth=max;
+  else if(analyticsMonth<min) analyticsMonth=min;
+  return analyticsMonth;
+}
 function analyticsBounds() {
-  const limit = payload?.now ?? nowMs();
-  const today = analyticsKey(limit);
+  const observedNow = payload?.now ?? nowMs();
+  const today = analyticsKey(observedNow);
   const first = Number.isFinite(analyticsFirstRecord) ? analyticsKey(analyticsFirstRecord) : today;
-  const requested = analyticsPeriod==='all' ? first : addCalendarDays(today,1-Number(analyticsPeriod));
-  const from = requested < first ? first : requested;
-  const boundary = dayFor(0,limit).dayStart;
-  return {limit,today,first,from,start:dateKeyToDayStart(from),boundary};
+  let requested, to=today, limit=observedNow;
+  if(analyticsPeriod==='month'){
+    const month=validAnalyticsMonth(first,today);
+    requested=month+'-01';
+    const [year,m]=month.split('-').map(Number);
+    const nextMonth=new Date(Date.UTC(year,m,1)).toISOString().slice(0,10);
+    const monthEnd=addCalendarDays(nextMonth,-1);
+    if(monthEnd<today){to=monthEnd;limit=dateKeyToDayStart(nextMonth);}
+  }else requested=analyticsPeriod==='all'?first:addCalendarDays(today,1-Number(analyticsPeriod));
+  const from=requested<first?first:requested;
+  const boundary=dayFor(0,observedNow).dayStart;
+  return {limit,observedNow,today,to,first,from,start:dateKeyToDayStart(from),boundary};
 }
 function missingArchiveRuns(bounds) {
   const runs=[];
   if (!firstRecordConfirmed || analyticsDatabaseEmpty) return runs;
   let current=null;
-  for(let key=bounds.from;dateKeyToDayStart(key)<bounds.boundary;key=addCalendarDays(key,1)){
+  for(let key=bounds.from;key<=bounds.to&&dateKeyToDayStart(key)<bounds.boundary;key=addCalendarDays(key,1)){
     const start=dateKeyToDayStart(key),end=dateKeyToDayStart(addCalendarDays(key,1));
     if(historicalDays.has(key)) { current=null; continue; }
     if(!current){current={start,end};runs.push(current);}
@@ -1407,11 +1451,26 @@ function missingArchiveRuns(bounds) {
   }
   return runs;
 }
+function cancelAnalyticsRequest(){
+  analyticsArchiveRequest?.controller.abort();
+  analyticsArchiveRequest=null;
+  analyticsArchiveLoading=false;
+  analyticsArchiveError=false;
+}
+function changeAnalyticsSelection(period,month=analyticsMonth){
+  cancelAnalyticsRequest();
+  analyticsPeriod=period;
+  analyticsMonth=month;
+  Object.keys(analyticsSelected).forEach(key=>delete analyticsSelected[key]);
+  renderAnalytics(true);
+  loadAnalyticsArchive();
+}
+
 async function loadAnalyticsArchive() {
   if(!analyticsMode || !payload || !firstRecordConfirmed) return;
   const bounds=analyticsBounds();
   const runs=missingArchiveRuns(bounds);
-  const key=analyticsPeriod+':'+analyticsFirstRecord+':'+bounds.boundary;
+  const key=[analyticsPeriod,bounds.from,bounds.to,analyticsFirstRecord,bounds.boundary].join(':');
   if(analyticsArchiveRequest?.key===key) return;
   if(analyticsArchiveRequest){analyticsArchiveRequest.controller.abort();analyticsArchiveRequest=null;}
   analyticsArchiveLoading=!!runs.length;
@@ -1422,7 +1481,7 @@ async function loadAnalyticsArchive() {
   renderAnalytics();
   try {
     for(const run of runs){
-      const days=await fetchRangeDays(run.start,run.end,bounds.limit,request.controller.signal);
+      const days=await fetchRangeDays(run.start,run.end,bounds.observedNow,request.controller.signal);
       if(analyticsArchiveRequest!==request) return;
       const byKey=new Map(days.map(d=>[dateKeyOf(d.dayStart),d]));
       for(let k=dateKeyOf(run.start);dateKeyToDayStart(k)<run.end;k=addCalendarDays(k,1)){
@@ -1502,11 +1561,11 @@ function analyticsMerge(list) {
   return result;
 }
 function analyticsData() {
-  const {limit,from,today}=analyticsBounds();
+  const {limit,from,to}=analyticsBounds();
   const coverage = new Map(), spans=[];
   if(analyticsDatabaseEmpty) return {limit,coverage,outages:[]};
   const first=Number.isFinite(analyticsFirstRecord)?analyticsFirstRecord:-Infinity;
-  for(let key=from;key<=today;key=addCalendarDays(key,1)){
+  for(let key=from;key<=to;key=addCalendarDays(key,1)){
     const dayStart=dateKeyToDayStart(key);
     const d=serverDay(dayStart);
     if(!d) continue;
@@ -1577,7 +1636,6 @@ function analyticsChart(card, id, rows, {metric='duration', minWidth=0, showMiss
     b.type='button';
     b.title=(r.detail||r.label)+' · '+fmt(r.value);
     b.setAttribute('aria-label',b.title);
-    if (r.value===max && max>0) b.classList.add('is-peak');
     const fill=analyticsNode('span','chart-fill');
     fill.style.height=(Math.max(0,r.value||0)/axis*100)+'%';
     if(r.value===null) fill.classList.add('is-missing');
@@ -1585,7 +1643,6 @@ function analyticsChart(card, id, rows, {metric='duration', minWidth=0, showMiss
     b.append(fill);
     b.addEventListener('click',()=>choose(i,true));
     b.addEventListener('focus',()=>choose(i,true));
-    if(window.matchMedia('(hover:hover)').matches) b.addEventListener('mouseenter',()=>choose(i,true));
     buttons.push(b); grid.append(b);
     labels.append(analyticsNode('span','',r.label));
   });
@@ -1598,42 +1655,86 @@ function analyticsChart(card, id, rows, {metric='duration', minWidth=0, showMiss
     card.append(leg);
   }
 }
+function analyticsMonthPicker(first,today) {
+  const selected=validAnalyticsMonth(first,today);
+  const [year,month]=selected.split('-');
+  const group=analyticsNode('div','analytics-month-picker');
+  const years=analyticsNode('select','');
+  years.setAttribute('aria-label','Год');
+  for(let y=+today.slice(0,4);y>=+first.slice(0,4);y--){
+    const option=analyticsNode('option','',String(y));
+    option.value=String(y);years.append(option);
+  }
+  years.value=year;
+  const months=analyticsNode('select','');
+  months.setAttribute('aria-label','Месяц');
+  for(const m of monthChoices(year,first,today)){
+    const name=MONTH_FULL[+m-1];
+    const option=analyticsNode('option','',name[0].toUpperCase()+name.slice(1));
+    option.value=m;months.append(option);
+  }
+  months.value=month;
+  years.addEventListener('change',()=>{
+    const available=monthChoices(years.value,first,today);
+    const next=available.includes(month)?month:available[available.length-1];
+    changeAnalyticsSelection('month',years.value+'-'+next);
+  });
+  months.addEventListener('change',()=>changeAnalyticsSelection('month',year+'-'+months.value));
+  const yearLabel=analyticsNode('label','','Год'),monthLabel=analyticsNode('label','','Месяц');
+  yearLabel.append(years);monthLabel.append(months);
+  group.append(yearLabel,monthLabel);
+  return group;
+}
+function analyticsLoadingCard(){
+  const card=analyticsCard('Загрузка истории…');
+  card.classList.add('analytics-loading');
+  card.setAttribute('aria-busy','true');
+  const skeleton=analyticsNode('div','analytics-skeleton');
+  skeleton.setAttribute('aria-hidden','true');
+  const kpis=analyticsNode('div','loading-kpis');
+  kpis.append(analyticsNode('i',''),analyticsNode('i',''));
+  const bars=analyticsNode('div','loading-bars');
+  [42,75,55,95,34,85,60].forEach(v=>{
+    const bar=analyticsNode('i',''); bar.style.height=v+'%'; bars.append(bar);
+  });
+  skeleton.append(kpis,bars);card.append(skeleton);
+}
 function renderAnalytics(resetScroll=false) {
   if (!analyticsPage) return;
   const scrollTop=resetScroll?0:analyticsPage.scrollTop;
   const offsets=resetScroll?{}:Object.fromEntries([...analyticsPage.querySelectorAll('.chart-scroll')].map(el=>[el.dataset.chart,el.scrollLeft]));
   analyticsPage.replaceChildren();
-  const {limit, today, from, first}=analyticsBounds();
+  const bounds=analyticsBounds();
+  const {limit,today,to,from,first}=bounds;
   const toolbar=analyticsNode('header','analytics-toolbar');
-  toolbar.append(analyticsSwitch('analytics-period',[['7','7 дней'],['30','30 дней'],['all','Всё время']],analyticsPeriod,k=>{
+  toolbar.append(analyticsSwitch('analytics-period',[['7','7 дней'],['30','30 дней'],['month','Месяц'],['all','Всё время']],analyticsPeriod,k=>{
     if(analyticsPeriod===k) return;
-    analyticsPeriod=k;
-    Object.keys(analyticsSelected).forEach(key=>delete analyticsSelected[key]);
-    renderAnalytics(true);
-    loadAnalyticsArchive();
+    changeAnalyticsSelection(k);
   }));
   analyticsPage.append(toolbar);
   if(!firstRecordConfirmed){
-    const card=analyticsCard(lastRequestFailed?'Не удалось загрузить историю':'Загрузка истории…');
     if(lastRequestFailed){
+      const card=analyticsCard('Не удалось загрузить историю');
       const btn=analyticsNode('button','analytics-retry','Повторить');
       btn.onclick=()=>refreshPowerData(); card.append(btn);
-    }
+    }else analyticsLoadingCard();
     return;
   }
   if(analyticsDatabaseEmpty){
     analyticsCard('Нет данных').append(analyticsNode('p','analytics-empty','В базе пока нет отметок.'));
     return;
   }
-  toolbar.append(analyticsNode('p','analytics-range',analyticsDate(from,true)+' — '+analyticsDate(today,true)+(dataIsStale()?' · данные не обновлены':'')));
-  if(missingArchiveRuns({from,boundary:dayFor(0,limit).dayStart}).length){
-    const card=analyticsCard(analyticsArchiveError?'Не удалось загрузить историю':'Загрузка истории…');
+  if(analyticsPeriod==='month') toolbar.append(analyticsMonthPicker(first,today));
+  toolbar.append(analyticsNode('p','analytics-range',analyticsDate(from,true)+' — '+analyticsDate(to,true)+(dataIsStale()?' · данные не обновлены':'')));
+  if(missingArchiveRuns(bounds).length){
     if(analyticsArchiveError){
+      const card=analyticsCard('Не удалось загрузить историю');
       const btn=analyticsNode('button','analytics-retry','Повторить');
-      btn.onclick=()=>loadAnalyticsArchive(); card.append(btn);
-    }else card.append(analyticsNode('p','analytics-empty','Загружаем записи за выбранный период.'));
+      btn.onclick=()=>loadAnalyticsArchive();card.append(btn);
+    }else analyticsLoadingCard();
     return;
   }
+
   const {coverage,outages:all}=analyticsData();
   const periodStart=Math.max(dateKeyToDayStart(from),analyticsFirstRecord??-Infinity);
   const data=all.map(o=>({...o,start:Math.max(o.start,periodStart),end:Math.min(o.end,limit)})).filter(o=>o.end>o.start);
@@ -1651,7 +1752,7 @@ function renderAnalytics(resetScroll=false) {
   }
 
   for(const key of coverage.keys()){
-    if(key>=from&&key<=today) dayRecord(key);
+    if(key>=from&&key<=to) dayRecord(key);
   }
   for(const o of data){
 
@@ -1665,9 +1766,15 @@ function renderAnalytics(resetScroll=false) {
       const mins=(e-t)/60000;
       dayRecord(key).duration+=mins;
       byHour[Math.floor(hour/2)]+=mins;
-      byWd[analyticsDayOfWeek(key)]+=mins;
       t=e;
     }
+  }
+  const weekdayCounts=Array(7).fill(0);
+  for(const [key,record] of byDay){
+    if(!coverage.has(key)) continue;
+    const wd=analyticsDayOfWeek(key);
+    byWd[wd]+=record.duration;
+    weekdayCounts[wd]++;
   }
   const totalMin=data.reduce((s,o)=>s+o.dur,0);
   const summary=analyticsCard('Сводка');
@@ -1683,49 +1790,30 @@ function renderAnalytics(resetScroll=false) {
   summary.append(kpis);
 
   const days=[];
-  for(let k=from;k<=today;k=addCalendarDays(k,1)){
+  for(let k=from;k<=to;k=addCalendarDays(k,1)){
     const r=byDay.get(k);
     days.push({key:k,label:analyticsDate(k),detail:analyticsDate(k,true),value:r?r.duration:null});
   }
-  // The main chart always covers the entire selection. Longer periods are grouped,
-  // never capped to the latest 30 days or 12 months.
-  let mainRows=days, mainTitle='Без света по дням';
-  if(analyticsPeriod==='all' && days.length>30){
-    if(days.length<=120){
-      mainTitle='Без света по неделям';
-      mainRows=[];
-      for(let i=0;i<days.length;i+=7){
-        const group=days.slice(i,i+7), a=group[0], b=group[group.length-1];
-        mainRows.push({key:a.key,label:a.label+'–'+b.label,detail:a.detail+' — '+b.detail,
-          value:group.some(r=>r.value!==null)?group.reduce((sum,r)=>sum+(r.value??0),0):null});
-      }
-    }else{
-      mainTitle='Без света по месяцам';
-      const groups=new Map();
-      for(const d of days){
-        const k=d.key.slice(0,7);
-        if(!groups.has(k)) groups.set(k,[]);
-        groups.get(k).push(d);
-      }
-      mainRows=[...groups].map(([k,group])=>{
-        const [y,m]=k.split('-');
-        return {key:k,label:m+'.'+y.slice(2),detail:MONTH_FULL[+m-1]+' '+y,
-          value:group.some(r=>r.value!==null)?group.reduce((sum,r)=>sum+(r.value??0),0):null};
-      });
-    }
+  // Calendar charts are useful for short periods and a chosen month; the
+  // all-time overview intentionally hides the redundant calendar chart.
+  if(analyticsPeriod!=='all'){
+    const daily=analyticsCard('Без света по дням');
+    analyticsChart(daily,'daily',days,{minWidth:days.length>7?days.length*44:0,showMissing:true});
   }
-  const daily=analyticsCard(mainTitle);
-  analyticsChart(daily,'daily',mainRows,{minWidth:mainRows.length>7?mainRows.length*(mainTitle.includes('неделям')?72:44):0,showMissing:true});
   if(totalMin>0){
     const hours=analyticsCard('Без света по времени суток');
     analyticsChart(hours,'hours',byHour.map((v,i)=>({
       key:String(i), label:pad(i*2), detail:pad(i*2)+':00 – '+(i===11?'24:00':pad(i*2+2)+':00'),value:v
     })));
-    if(days.length>7){
-      const weekdays=analyticsCard('Без света по дням недели');
-      analyticsChart(weekdays,'weekdays',[1,2,3,4,5,6,0].map(i=>({key:String(i),label:WD_SHORT[i],detail:WD_LONG[i],value:byWd[i]})));
-    }
   }
+  if(analyticsPeriod!=='7' && (days.length>7||analyticsPeriod==='month'||analyticsPeriod==='all')){
+    const weekdays=analyticsCard('Среднее без света по дням недели');
+    analyticsChart(weekdays,'weekdays',[1,2,3,4,5,6,0].map(i=>({
+      key:String(i),label:WD_SHORT[i],detail:WD_LONG[i],
+      value:weekdayCounts[i]?byWd[i]/weekdayCounts[i]:null
+    })),{showMissing:true});
+  }
+
   if(data.length){
 
   const top=analyticsCard('Топ-5 отключений по длительности');
@@ -1750,7 +1838,7 @@ function renderAnalytics(resetScroll=false) {
   }
   analyticsPage.scrollTop=scrollTop;
   analyticsPage.querySelectorAll('.chart-scroll').forEach(el=>{
-    el.scrollLeft=offsets[el.dataset.chart] ?? (el.dataset.chart==='daily'?el.scrollWidth:0);
+    el.scrollLeft=offsets[el.dataset.chart] ?? (el.dataset.chart==='daily'&&analyticsPeriod!=='month'?el.scrollWidth:0);
   });
 }
 
