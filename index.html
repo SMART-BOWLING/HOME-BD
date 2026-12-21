@@ -691,6 +691,7 @@ body.analytics-mode main.is-loading #statusBox::after { opacity: 0; }
   font:inherit; font-size:13px; font-weight:650; color:var(--text); cursor:pointer;
   background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5l3.5 3.5 3.5-3.5' fill='none' stroke='%23656771' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 11px center;
 }
+.analytics-month-picker select:disabled { opacity:.55; cursor:default; }
 .analytics-loading { position:relative; }
 .analytics-skeleton { display:grid; gap:12px; filter:blur(7px) saturate(.85); opacity:.5; }
 .analytics-skeleton .loading-kpis { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
@@ -915,6 +916,101 @@ let historyCache = {};
 const historicalDays = new Map();
 const historicalRequests = new Map();
 const historicalErrors = new Set();
+let archiveDbPromise=null;
+let hydratedArchiveScope=null;
+let archiveRetryAt=0;
+function archiveDatabase(){
+  if(archiveDbPromise) return archiveDbPromise;
+  archiveDbPromise=new Promise(resolve=>{
+    if(typeof indexedDB==='undefined'){resolve(null);return;}
+    let settled=false;
+    const finish=db=>{
+      if(settled){db?.close();return;}
+      settled=true;clearTimeout(timer);resolve(db);
+    };
+    const timer=setTimeout(()=>finish(null),2000);
+    try{
+      const req=indexedDB.open('svetdom_archive_v1',1);
+      req.onupgradeneeded=()=>{
+        const db=req.result;
+        if(!db.objectStoreNames.contains('days')){
+          db.createObjectStore('days',{keyPath:'id'}).createIndex('scope','scope',{unique:false});
+        }
+      };
+      req.onsuccess=()=>finish(req.result);
+      req.onerror=req.onblocked=()=>finish(null);
+    }catch(_){finish(null);}
+  });
+  return archiveDbPromise;
+}
+function archiveScope(){
+  return firstRecordConfirmed && Number.isFinite(analyticsFirstRecord) && !analyticsDatabaseEmpty
+    ? [POWER_API_URL,DEVICE_ID,'v1',analyticsFirstRecord].join('|') : null;
+}
+async function readArchiveStore(scope){
+  const db=await archiveDatabase();
+  if(!db || !scope) return [];
+  return new Promise(resolve=>{
+    try{
+      const req=db.transaction('days','readonly').objectStore('days').index('scope').getAll(scope);
+      req.onsuccess=()=>resolve(Array.isArray(req.result)?req.result:[]);
+      req.onerror=()=>resolve([]);
+    }catch(_){resolve([]);}
+  });
+}
+async function persistArchiveDays(scope,entries){
+  if(!scope || !entries.length) return;
+  const db=await archiveDatabase();
+  if(!db || scope!==archiveScope()) return;
+  return new Promise(resolve=>{
+    try{
+      const tx=db.transaction('days','readwrite');
+      tx.oncomplete=tx.onerror=tx.onabort=()=>resolve();
+      const store=tx.objectStore('days');
+      for(const [key,day] of entries) store.put({id:scope+'|'+key,scope,key,day});
+    }catch(_){resolve();}
+  });
+}
+function archiveEntryValid(key,day,boundary){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(key)) return false;
+  const start=dateKeyToDayStart(key),end=dateKeyToDayStart(addCalendarDays(key,1));
+  if(end>boundary || end<=analyticsFirstRecord) return false;
+  if(day===null) return true;
+  return !!day && day.dayStart===start && day.dayEnd===end && day.observedAt===end &&
+    Number.isFinite(day.knownFrom) && day.knownFrom>=Math.max(start,analyticsFirstRecord) &&
+    day.knownFrom<end && Array.isArray(day.outages) &&
+    day.outages.every(o=>Number.isFinite(o.start)&&Number.isFinite(o.end)&&o.start>=day.knownFrom&&o.end<=end&&o.end>o.start);
+}
+function adoptCompleteCache(now){
+  if(!archiveScope()) return [];
+  const boundary=liveHistoryBoundary(now),added=[];
+  for(const [key,day] of Object.entries(historyCache)){
+    if(historicalDays.has(key)||!archiveEntryValid(key,day,boundary)) continue;
+    historicalDays.set(key,day);
+    added.push([key,day]);
+  }
+  return added;
+}
+async function hydrateArchive(scope,now){
+  if(hydratedArchiveScope===scope) return;
+  const boundary=liveHistoryBoundary(now);
+  const entries=await readArchiveStore(scope);
+  if(scope!==archiveScope()) return;
+  for(const row of entries){
+    if(!archiveEntryValid(row.key,row.day,boundary)) continue;
+    historicalDays.set(row.key,row.day);
+    historyCache[row.key]=row.day;
+  }
+  const migrated=adoptCompleteCache(now);
+  hydratedArchiveScope=scope;
+  await persistArchiveDays(scope,migrated);
+}
+function rememberArchivedDay(key,day){
+  historicalDays.set(key,day);
+  if(day) rememberDay(day,day.dayEnd);
+  else historyCache[key]=null;
+}
+
 
 function loadCache() {
   try {
@@ -1014,7 +1110,8 @@ function dataIsStale() {
   return (Date.now() - lastSyncAt) > DATA_STALE_MS;
 }
 function updateBlurState() {
-  mainWrap.classList.toggle('is-loading', dataIsStale());
+  const archivedSelection=selectedDateKey&&historicalDays.has(selectedDateKey);
+  mainWrap.classList.toggle('is-loading', dataIsStale()&&!archivedSelection);
   mainWrap.classList.toggle('is-history-loading',!!selectedDateKey && historicalRequests.has(selectedDateKey));
 }
 
@@ -1052,6 +1149,7 @@ function fmtDur(min) {
 function kyivMidnight(offset, now = nowMs()) {
   return dateKeyToDayStart(addCalendarDays(dateKeyOf(now),offset));
 }
+function liveHistoryBoundary(now=nowMs()) { return kyivMidnight(-1,now); }
 function dayFor(index, now = nowMs()) {
   const offset = index-WINDOW_COUNT+1;
   const dayStart = kyivMidnight(offset,now), dayEnd = kyivMidnight(offset+1,now);
@@ -1104,24 +1202,27 @@ async function setSelectedByKey(key) {
   selectedIndex = WINDOW_COUNT - 1;
   const target = selectedDateKey || dateKeyOf(nowMs());
   syncDatePickUI();
-  if (dateKeyToDayStart(target) < dayFor(0).dayStart) {
+  if (dateKeyToDayStart(target) < liveHistoryBoundary()) {
     await loadSelectedHistoricalDay(target);
   } else render();
 }
 async function loadSelectedHistoricalDay(key) {
+  adoptCompleteCache(payload?.now??nowMs());
   if (historicalDays.has(key) || historicalRequests.has(key)) { render(); return; }
   historicalErrors.delete(key);
   const start = dateKeyToDayStart(key);
   const end = dateKeyToDayStart(addCalendarDays(key,1));
+  if(firstRecordConfirmed && (analyticsDatabaseEmpty||end<=analyticsFirstRecord)){render();return;}
+  const scope=archiveScope();
   const request = fetchDayData(start,end,nowMs());
   historicalRequests.set(key,request);
   render();
   try {
     const day = await request;
-    historicalDays.set(key,day); // null is a confirmed absence of observations
-    if (day) rememberDay(day,end);
-    else delete historyCache[key];
+    if(scope && scope!==archiveScope()) return;
+    rememberArchivedDay(key,day);
     saveCache();
+    await persistArchiveDays(archiveScope(),[[key,day]]);
   } catch(e) {
     historicalErrors.add(key);
     console.warn('Не удалось загрузить день',key,e);
@@ -1144,7 +1245,7 @@ function setPage(mode) {
   analyticsMode = (mode === 'analytics');
   document.body.classList.toggle('analytics-mode', analyticsMode);
   analysisBtn.classList.toggle('is-active', analyticsMode);
-  if (analyticsMode) { renderAnalytics(); loadAnalyticsArchive(); }
+  if (analyticsMode) { renderAnalytics(); loadAnalyticsArchive(true); }
   else render(); // Continue warming the selected month's history in the background.
 }
 analysisBtn?.addEventListener('click', () => setPage('analytics'));
@@ -1168,8 +1269,8 @@ function getRange() {
     return {...o,start,end,dur:(end-start)/60000,current:isToday&&!!o.current};
   }).filter(o=>o.end>o.start) : [];
   const dateLabel = analyticsDate(key,true);
-  const pending = historicalRequests.has(key) || (!payload && !lastRequestFailed && dayStart>=dayFor(0).dayStart);
-  const failed = historicalErrors.has(key) || (!payload && lastRequestFailed && dayStart>=dayFor(0).dayStart);
+  const pending = historicalRequests.has(key) || (!payload && !lastRequestFailed && dayStart>=liveHistoryBoundary());
+  const failed = historicalErrors.has(key) || (!payload && lastRequestFailed && dayStart>=liveHistoryBoundary());
   return {
     dayStart, dayEnd, weekday, outages, source, knownFrom, observedUntil, isToday, dateLabel,
     title:'Отчёт за '+(isToday?'сегодня':WD_LONG[weekday]+', '+dateLabel)+(source==='cache'?' · сохранённые данные':''),
@@ -1369,6 +1470,7 @@ const analyticsTZ = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit',
   hour: '2-digit', minute: '2-digit', hourCycle: 'h23', weekday: 'short'
 });
+let analyticsYear = null;
 let analyticsMonth = null;
 const analyticsSelected = {};
 const analyticsFirstKey = 'svetdom_first_record_v1';
@@ -1387,13 +1489,12 @@ function updateAnalyticsFirstRecord(result) {
   if (!Object.prototype.hasOwnProperty.call(result,'firstRecordAt')) return;
   const first = Number.isFinite(result.firstRecordAt) ? result.firstRecordAt : null;
   const empty = first === null && result.hasData === false;
-  if (firstRecordConfirmed && (first !== analyticsFirstRecord || empty !== analyticsDatabaseEmpty)) {
+  if(first!==analyticsFirstRecord || empty!==analyticsDatabaseEmpty){
     historicalDays.clear();
-    historyCache = {};
-    analyticsArchiveRequest?.controller.abort();
-    analyticsArchiveRequest = null;
-    analyticsArchiveLoading = false;
-    analyticsArchiveError = false;
+    historyCache={};
+    hydratedArchiveScope=null;
+    cancelAnalyticsRequest();
+    saveCache();
   }
   analyticsFirstRecord = first;
   analyticsDatabaseEmpty = empty;
@@ -1405,82 +1506,112 @@ function monthChoices(year, first, today) {
   const max=year===today.slice(0,4)?Number(today.slice(5,7)):12;
   return Array.from({length:Math.max(0,max-min+1)},(_,i)=>pad(min+i));
 }
-function validAnalyticsMonth(first,today) {
-  const min=first.slice(0,7), max=today.slice(0,7);
-  if(!analyticsMonth) return max; // The default follows the current calendar month.
-  if(analyticsMonth>max) analyticsMonth=max;
-  else if(analyticsMonth<min) analyticsMonth=min;
-  return analyticsMonth;
+function allArchiveBounds(){
+  const observedNow=payload?.now??nowMs();
+  const today=analyticsKey(observedNow);
+  const first=Number.isFinite(analyticsFirstRecord)?analyticsKey(analyticsFirstRecord):today;
+  return {observedNow,today,first,from:first,to:today,limit:observedNow,boundary:liveHistoryBoundary(observedNow)};
 }
-function analyticsBounds() {
-  const observedNow = payload?.now ?? nowMs();
-  const today = analyticsKey(observedNow);
-  const first = Number.isFinite(analyticsFirstRecord) ? analyticsKey(analyticsFirstRecord) : today;
-  const month=validAnalyticsMonth(first,today);
-  const requested=month+'-01';
-  const [year,m]=month.split('-').map(Number);
-  const nextMonth=new Date(Date.UTC(year,m,1)).toISOString().slice(0,10);
-  const monthEnd=addCalendarDays(nextMonth,-1);
-  const to=monthEnd<today?monthEnd:today;
-  const limit=monthEnd<today?dateKeyToDayStart(nextMonth):observedNow;
-  const from=requested<first?first:requested;
-  const boundary=dayFor(0,observedNow).dayStart;
-  return {limit,observedNow,today,to,first,from,start:dateKeyToDayStart(from),boundary};
+function analyticsBounds(){
+  const all=allArchiveBounds();
+  const {today,first,observedNow}=all;
+  if(analyticsYear && (analyticsYear<first.slice(0,4)||analyticsYear>today.slice(0,4))){
+    analyticsYear=null;analyticsMonth=null;
+  }
+  if(!analyticsYear) return {...all,level:'years',start:dateKeyToDayStart(first)};
+  const choices=monthChoices(analyticsYear,first,today);
+  if(analyticsMonth && !choices.includes(analyticsMonth)) analyticsMonth=null;
+  let from=analyticsYear+'-'+(analyticsMonth||'01')+'-01';
+  let end;
+  if(analyticsMonth){
+    end=new Date(Date.UTC(+analyticsYear,+analyticsMonth,1)).toISOString().slice(0,10);
+  }else end=String(+analyticsYear+1)+'-01-01';
+  const last=addCalendarDays(end,-1);
+  if(from<first) from=first;
+  const to=last<today?last:today;
+  return {...all,from,to,start:dateKeyToDayStart(from),
+    limit:last<today?dateKeyToDayStart(end):observedNow,
+    level:analyticsMonth?'days':'months'};
 }
-function missingArchiveRuns(bounds) {
+function missingArchiveRuns(bounds){
   const runs=[];
-  if (!firstRecordConfirmed || analyticsDatabaseEmpty) return runs;
+  if(!firstRecordConfirmed||analyticsDatabaseEmpty) return runs;
   let current=null;
   for(let key=bounds.from;key<=bounds.to&&dateKeyToDayStart(key)<bounds.boundary;key=addCalendarDays(key,1)){
     const start=dateKeyToDayStart(key),end=dateKeyToDayStart(addCalendarDays(key,1));
-    if(historicalDays.has(key)) { current=null; continue; }
+    if(historicalDays.has(key)){current=null;continue;}
     if(!current){current={start,end};runs.push(current);}
     else current.end=end;
   }
   return runs;
+}
+function nextArchiveChunk(bounds){
+  // Newest missing days first, in bounded seven-day pieces. Each successful
+  // piece is committed, so a first load can be resumed after closing the page.
+  const runs=missingArchiveRuns(bounds);
+  if(!runs.length) return null;
+  const run=runs[runs.length-1];
+  const weekStart=dateKeyToDayStart(addCalendarDays(dateKeyOf(run.end),-7));
+  return {start:Math.max(run.start,weekStart),end:run.end};
 }
 function cancelAnalyticsRequest(){
   analyticsArchiveRequest?.controller.abort();
   analyticsArchiveRequest=null;
   analyticsArchiveLoading=false;
   analyticsArchiveError=false;
+  archiveRetryAt=0;
 }
-function changeAnalyticsMonth(month){
-  cancelAnalyticsRequest();
-  analyticsMonth=month;
+function changeAnalyticsSelection(year,month=null){
+  analyticsYear=year||null;
+  analyticsMonth=analyticsYear&&month?month:null;
   Object.keys(analyticsSelected).forEach(key=>delete analyticsSelected[key]);
   renderAnalytics(true);
-  loadAnalyticsArchive();
+  // A prefetch already in progress continues; the next chunk prioritizes the
+  // newly selected year/month before finishing the rest of the archive.
+  loadAnalyticsArchive(true);
 }
-
-async function loadAnalyticsArchive() {
-  if(!payload || !firstRecordConfirmed || analyticsDatabaseEmpty) return;
-  const bounds=analyticsBounds();
-  const runs=missingArchiveRuns(bounds);
-  const key=[bounds.from,bounds.to,analyticsFirstRecord,bounds.boundary].join(':');
-  if(analyticsArchiveRequest?.key===key) return;
-  if(analyticsArchiveRequest){analyticsArchiveRequest.controller.abort();analyticsArchiveRequest=null;}
-  analyticsArchiveLoading=!!runs.length;
-  analyticsArchiveError=false;
-  if(!runs.length){return;}
-  const request={key,controller:new AbortController()};
+async function loadAnalyticsArchive(force=false){
+  const scope=archiveScope();
+  if(!payload||!scope||analyticsArchiveRequest) return;
+  if(!force&&Date.now()<archiveRetryAt) return;
+  if(hydratedArchiveScope===scope && !missingArchiveRuns(allArchiveBounds()).length) return;
+  const request={scope,controller:new AbortController()};
   analyticsArchiveRequest=request;
-  if(analyticsMode) renderAnalytics();
-  try {
-    for(const run of runs){
-      const days=await fetchRangeDays(run.start,run.end,bounds.observedNow,request.controller.signal);
-      if(analyticsArchiveRequest!==request) return;
+  analyticsArchiveLoading=true;
+  analyticsArchiveError=false;
+  try{
+    await hydrateArchive(scope,payload.now);
+    if(analyticsArchiveRequest!==request||scope!==archiveScope()) return;
+    const newlyClosed=adoptCompleteCache(payload.now);
+    await persistArchiveDays(scope,newlyClosed);
+    if(analyticsArchiveRequest!==request||scope!==archiveScope()) return;
+    if(analyticsMode) renderAnalytics();
+    while(analyticsArchiveRequest===request && scope===archiveScope()){
+      const all=allArchiveBounds();
+      const preferred=analyticsMode?nextArchiveChunk(analyticsBounds()):null;
+      const run=preferred||nextArchiveChunk(all);
+      if(!run) break;
+      const days=await fetchRangeDays(run.start,run.end,all.observedNow,request.controller.signal);
+      if(analyticsArchiveRequest!==request||scope!==archiveScope()) return;
+      const selectedWasMissing=analyticsMode&&missingArchiveRuns(analyticsBounds()).length>0;
       const byKey=new Map(days.map(d=>[dateKeyOf(d.dayStart),d]));
+      const committed=[];
       for(let k=dateKeyOf(run.start);dateKeyToDayStart(k)<run.end;k=addCalendarDays(k,1)){
-        const d=byKey.get(k)||null;
-        historicalDays.set(k,d);
-        if(d) rememberDay(d,d.dayEnd); else delete historyCache[k];
+        const day=byKey.get(k)||null;
+        rememberArchivedDay(k,day);
+        committed.push([k,day]);
       }
       saveCache();
+      await persistArchiveDays(scope,committed);
+      if(analyticsArchiveRequest!==request||scope!==archiveScope()) return;
+      if(analyticsMode&&selectedWasMissing&&!missingArchiveRuns(analyticsBounds()).length) renderAnalytics();
+      if(!analyticsMode&&selectedDateKey&&committed.some(([k])=>k===selectedDateKey)) render();
     }
+    archiveRetryAt=0;
   }catch(error){
     if(analyticsArchiveRequest===request){
       analyticsArchiveError=true;
+      archiveRetryAt=Date.now()+30000;
       console.warn('История аналитики:',error);
     }
   }finally{
@@ -1632,36 +1763,60 @@ function analyticsChart(card, id, rows, {metric='duration', minWidth=0, showMiss
     card.append(leg);
   }
 }
-function analyticsMonthPicker(first,today) {
-  const selected=validAnalyticsMonth(first,today);
-  const [year,month]=selected.split('-');
+function analyticsMonthPicker(first,today){
   const group=analyticsNode('div','analytics-month-picker');
   const years=analyticsNode('select','');
   years.setAttribute('aria-label','Год');
+  const allYears=analyticsNode('option','','Все годы');
+  allYears.value='';years.append(allYears);
   for(let y=+today.slice(0,4);y>=+first.slice(0,4);y--){
     const option=analyticsNode('option','',String(y));
     option.value=String(y);years.append(option);
   }
-  years.value=year;
+  years.value=analyticsYear||'';
   const months=analyticsNode('select','');
   months.setAttribute('aria-label','Месяц');
-  for(const m of monthChoices(year,first,today)){
-    const name=MONTH_FULL[+m-1];
-    const option=analyticsNode('option','',name[0].toUpperCase()+name.slice(1));
-    option.value=m;months.append(option);
+  const allMonths=analyticsNode('option','','Все месяцы');
+  allMonths.value='';months.append(allMonths);
+  months.disabled=!analyticsYear;
+  if(analyticsYear){
+    for(const m of monthChoices(analyticsYear,first,today)){
+      const name=MONTH_FULL[+m-1];
+      const option=analyticsNode('option','',name[0].toUpperCase()+name.slice(1));
+      option.value=m;months.append(option);
+    }
   }
-  months.value=month;
-  years.addEventListener('change',()=>{
-    const available=monthChoices(years.value,first,today);
-    const next=available.includes(month)?month:available[available.length-1];
-    changeAnalyticsMonth(years.value+'-'+next);
-  });
-  months.addEventListener('change',()=>changeAnalyticsMonth(year+'-'+months.value));
+  months.value=analyticsMonth||'';
+  years.addEventListener('change',()=>changeAnalyticsSelection(years.value,null));
+  months.addEventListener('change',()=>changeAnalyticsSelection(analyticsYear,months.value));
   const yearLabel=analyticsNode('label','','Год'),monthLabel=analyticsNode('label','','Месяц');
   yearLabel.append(years);monthLabel.append(months);
   group.append(yearLabel,monthLabel);
   return group;
 }
+function analyticsAggregateRows(bounds){
+  const buckets=new Map();
+  const yearly=bounds.level==='years';
+  for(let key=bounds.from;key<=bounds.to;key=addCalendarDays(key,1)){
+    const bucketKey=key.slice(0,yearly?4:7);
+    if(!buckets.has(bucketKey)) buckets.set(bucketKey,{value:0,known:false});
+    const d=serverDay(dateKeyToDayStart(key));
+    if(!d) continue;
+    const start=Math.max(d.knownFrom,d.dayStart,analyticsFirstRecord??-Infinity);
+    const end=Math.min(d.observedAt??d.dayEnd,bounds.limit);
+    if(end<=start) continue;
+    const bucket=buckets.get(bucketKey);
+    bucket.known=true;
+    for(const o of d.outages||[]) bucket.value+=Math.max(0,Math.min(end,o.end)-Math.max(start,o.start))/60000;
+  }
+  return [...buckets].map(([key,b])=>{
+    const name=yearly?key:MONTH_FULL[Number(key.slice(5,7))-1];
+    const capitalized=name[0].toUpperCase()+name.slice(1);
+    return {key,label:yearly?name:capitalized.slice(0,3),detail:yearly?key:capitalized+' '+key.slice(0,4),
+      value:b.known?b.value:null};
+  });
+}
+
 function analyticsLoadingCard(){
   const card=analyticsNode('section','analytics-card analytics-loading');
   card.setAttribute('aria-busy','true');
@@ -1705,8 +1860,18 @@ function renderAnalytics(resetScroll=false) {
     if(analyticsArchiveError){
       const card=analyticsCard('Не удалось загрузить историю');
       const btn=analyticsNode('button','analytics-retry','Повторить');
-      btn.onclick=()=>loadAnalyticsArchive();card.append(btn);
+      btn.onclick=()=>loadAnalyticsArchive(true);card.append(btn);
     }else analyticsLoadingCard();
+    return;
+  }
+
+  if(bounds.level!=='days'){
+    const rows=analyticsAggregateRows(bounds);
+    const yearly=bounds.level==='years';
+    const chart=analyticsCard(yearly?'Без света по годам':'Без света по месяцам');
+    analyticsChart(chart,yearly?'years':'months',rows,{minWidth:rows.length>7?rows.length*49:0,showMissing:true});
+    analyticsPage.scrollTop=scrollTop;
+    analyticsPage.querySelectorAll('.chart-scroll').forEach(el=>{el.scrollLeft=offsets[el.dataset.chart]??0;});
     return;
   }
 
@@ -1831,12 +1996,14 @@ function receivePowerData(result) {
 
   for(const day of result.days||[]) rememberDay(day,result.now);
   saveCache();
+  const newlyClosed=adoptCompleteCache(result.now);
+  if(newlyClosed.length) persistArchiveDays(archiveScope(),newlyClosed);
   updateBlurState();
   render();
   // Begin fetching immediately on the first successful live-data response,
   // even while the dashboard is open. Later refreshes reuse completed days.
-  if(!analyticsArchiveError) loadAnalyticsArchive();
-  if(selectedDateKey && dateKeyToDayStart(selectedDateKey)<dayFor(0,result.now).dayStart &&
+  loadAnalyticsArchive();
+  if(selectedDateKey && dateKeyToDayStart(selectedDateKey)<liveHistoryBoundary(result.now) &&
     !historicalDays.has(selectedDateKey) && !historicalErrors.has(selectedDateKey))
     loadSelectedHistoricalDay(selectedDateKey);
   stopFastProbe();
@@ -1929,7 +2096,7 @@ async function refreshPowerData(){
   loading=true;
   try{
     const now=Date.now();
-    const start=dayFor(0,now).dayStart;
+    const start=liveHistoryBoundary(now);
     const end=dayFor(WINDOW_COUNT-1,now).dayEnd;
     const [times,firstRows]=await Promise.all([
       readRangeTimes(start,end,now),
