@@ -698,17 +698,7 @@ body.analytics-mode main.is-loading #statusBox::after { opacity: 0; }
 .analytics-skeleton .loading-bars { height:120px; display:flex; gap:9px; align-items:flex-end; padding:8px; }
 .analytics-skeleton .loading-bars i { flex:1; background:#c3c3c8; border-radius:5px 5px 1px 1px; }
 
-.analytics-period {
-  display: flex; gap: 3px; background: #e9e9ed; border-radius: 12px; padding: 4px;
-}
-.analytics-period button {
-  font: inherit; font-size: 12px; font-weight: 650; color: #62646e; flex: 1;
-  background: transparent; border: 0; padding: 9px 6px; border-radius: 9px;
-  cursor: pointer; white-space: nowrap;
-}
-.analytics-period button[aria-pressed="true"] {
-  background: #fff; color: #222329; box-shadow: 0 1px 4px #20202b14;
-}
+
 .analytics-range, .analytics-footnote { font-size: 11px; color: var(--muted); line-height: 1.45; }
 .analytics-card h3 { font-size: 17px; font-weight: 720; letter-spacing: -.3px; }
 .analytics-sub { color: var(--muted); font-size: 12px; margin: 3px 0 15px; }
@@ -1155,7 +1145,7 @@ function setPage(mode) {
   document.body.classList.toggle('analytics-mode', analyticsMode);
   analysisBtn.classList.toggle('is-active', analyticsMode);
   if (analyticsMode) { renderAnalytics(); loadAnalyticsArchive(); }
-  else { cancelAnalyticsRequest(); render(); }
+  else render(); // Continue warming the selected month's history in the background.
 }
 analysisBtn?.addEventListener('click', () => setPage('analytics'));
 backBtn?.addEventListener('click', () => { setPage('today'); setSelectedByKey(null); });
@@ -1379,7 +1369,6 @@ const analyticsTZ = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit',
   hour: '2-digit', minute: '2-digit', hourCycle: 'h23', weekday: 'short'
 });
-let analyticsPeriod = 'all';
 let analyticsMonth = null;
 const analyticsSelected = {};
 const analyticsFirstKey = 'svetdom_first_record_v1';
@@ -1418,7 +1407,8 @@ function monthChoices(year, first, today) {
 }
 function validAnalyticsMonth(first,today) {
   const min=first.slice(0,7), max=today.slice(0,7);
-  if(!analyticsMonth || analyticsMonth>max) analyticsMonth=max;
+  if(!analyticsMonth) return max; // The default follows the current calendar month.
+  if(analyticsMonth>max) analyticsMonth=max;
   else if(analyticsMonth<min) analyticsMonth=min;
   return analyticsMonth;
 }
@@ -1426,15 +1416,13 @@ function analyticsBounds() {
   const observedNow = payload?.now ?? nowMs();
   const today = analyticsKey(observedNow);
   const first = Number.isFinite(analyticsFirstRecord) ? analyticsKey(analyticsFirstRecord) : today;
-  let requested, to=today, limit=observedNow;
-  if(analyticsPeriod==='month'){
-    const month=validAnalyticsMonth(first,today);
-    requested=month+'-01';
-    const [year,m]=month.split('-').map(Number);
-    const nextMonth=new Date(Date.UTC(year,m,1)).toISOString().slice(0,10);
-    const monthEnd=addCalendarDays(nextMonth,-1);
-    if(monthEnd<today){to=monthEnd;limit=dateKeyToDayStart(nextMonth);}
-  }else requested=analyticsPeriod==='all'?first:addCalendarDays(today,1-Number(analyticsPeriod));
+  const month=validAnalyticsMonth(first,today);
+  const requested=month+'-01';
+  const [year,m]=month.split('-').map(Number);
+  const nextMonth=new Date(Date.UTC(year,m,1)).toISOString().slice(0,10);
+  const monthEnd=addCalendarDays(nextMonth,-1);
+  const to=monthEnd<today?monthEnd:today;
+  const limit=monthEnd<today?dateKeyToDayStart(nextMonth):observedNow;
   const from=requested<first?first:requested;
   const boundary=dayFor(0,observedNow).dayStart;
   return {limit,observedNow,today,to,first,from,start:dateKeyToDayStart(from),boundary};
@@ -1457,9 +1445,8 @@ function cancelAnalyticsRequest(){
   analyticsArchiveLoading=false;
   analyticsArchiveError=false;
 }
-function changeAnalyticsSelection(period,month=analyticsMonth){
+function changeAnalyticsMonth(month){
   cancelAnalyticsRequest();
-  analyticsPeriod=period;
   analyticsMonth=month;
   Object.keys(analyticsSelected).forEach(key=>delete analyticsSelected[key]);
   renderAnalytics(true);
@@ -1467,18 +1454,18 @@ function changeAnalyticsSelection(period,month=analyticsMonth){
 }
 
 async function loadAnalyticsArchive() {
-  if(!analyticsMode || !payload || !firstRecordConfirmed) return;
+  if(!payload || !firstRecordConfirmed || analyticsDatabaseEmpty) return;
   const bounds=analyticsBounds();
   const runs=missingArchiveRuns(bounds);
-  const key=[analyticsPeriod,bounds.from,bounds.to,analyticsFirstRecord,bounds.boundary].join(':');
+  const key=[bounds.from,bounds.to,analyticsFirstRecord,bounds.boundary].join(':');
   if(analyticsArchiveRequest?.key===key) return;
   if(analyticsArchiveRequest){analyticsArchiveRequest.controller.abort();analyticsArchiveRequest=null;}
   analyticsArchiveLoading=!!runs.length;
   analyticsArchiveError=false;
-  if(!runs.length){renderAnalytics();return;}
+  if(!runs.length){return;}
   const request={key,controller:new AbortController()};
   analyticsArchiveRequest=request;
-  renderAnalytics();
+  if(analyticsMode) renderAnalytics();
   try {
     for(const run of runs){
       const days=await fetchRangeDays(run.start,run.end,bounds.observedNow,request.controller.signal);
@@ -1537,17 +1524,7 @@ function analyticsCard(title, subtitle) {
   analyticsPage.append(card);
   return card;
 }
-function analyticsSwitch(cls, choices, current, onChange) {
-  const group = analyticsNode('div', cls);
-  choices.forEach(([key, label]) => {
-    const button = analyticsNode('button','',label);
-    button.type = 'button';
-    button.setAttribute('aria-pressed', String(key === current));
-    button.addEventListener('click', () => onChange(key));
-    group.append(button);
-  });
-  return group;
-}
+
 function analyticsMerge(list) {
   const sorted = list.filter(o => Number.isFinite(o.start) && Number.isFinite(o.end) && o.end > o.start)
     .sort((a,b) => a.start - b.start || a.end - b.end);
@@ -1677,18 +1654,19 @@ function analyticsMonthPicker(first,today) {
   years.addEventListener('change',()=>{
     const available=monthChoices(years.value,first,today);
     const next=available.includes(month)?month:available[available.length-1];
-    changeAnalyticsSelection('month',years.value+'-'+next);
+    changeAnalyticsMonth(years.value+'-'+next);
   });
-  months.addEventListener('change',()=>changeAnalyticsSelection('month',year+'-'+months.value));
+  months.addEventListener('change',()=>changeAnalyticsMonth(year+'-'+months.value));
   const yearLabel=analyticsNode('label','','Год'),monthLabel=analyticsNode('label','','Месяц');
   yearLabel.append(years);monthLabel.append(months);
   group.append(yearLabel,monthLabel);
   return group;
 }
 function analyticsLoadingCard(){
-  const card=analyticsCard('Загрузка истории…');
-  card.classList.add('analytics-loading');
+  const card=analyticsNode('section','analytics-card analytics-loading');
   card.setAttribute('aria-busy','true');
+  card.setAttribute('aria-label','Загрузка');
+  analyticsPage.append(card);
   const skeleton=analyticsNode('div','analytics-skeleton');
   skeleton.setAttribute('aria-hidden','true');
   const kpis=analyticsNode('div','loading-kpis');
@@ -1707,10 +1685,7 @@ function renderAnalytics(resetScroll=false) {
   const bounds=analyticsBounds();
   const {limit,today,to,from,first}=bounds;
   const toolbar=analyticsNode('header','analytics-toolbar');
-  toolbar.append(analyticsSwitch('analytics-period',[['7','7 дней'],['30','30 дней'],['month','Месяц'],['all','Всё время']],analyticsPeriod,k=>{
-    if(analyticsPeriod===k) return;
-    changeAnalyticsSelection(k);
-  }));
+
   analyticsPage.append(toolbar);
   if(!firstRecordConfirmed){
     if(lastRequestFailed){
@@ -1720,11 +1695,11 @@ function renderAnalytics(resetScroll=false) {
     }else analyticsLoadingCard();
     return;
   }
+  toolbar.append(analyticsMonthPicker(first,today));
   if(analyticsDatabaseEmpty){
     analyticsCard('Нет данных').append(analyticsNode('p','analytics-empty','В базе пока нет отметок.'));
     return;
   }
-  if(analyticsPeriod==='month') toolbar.append(analyticsMonthPicker(first,today));
   toolbar.append(analyticsNode('p','analytics-range',analyticsDate(from,true)+' — '+analyticsDate(to,true)+(dataIsStale()?' · данные не обновлены':'')));
   if(missingArchiveRuns(bounds).length){
     if(analyticsArchiveError){
@@ -1794,25 +1769,19 @@ function renderAnalytics(resetScroll=false) {
     const r=byDay.get(k);
     days.push({key:k,label:analyticsDate(k),detail:analyticsDate(k,true),value:r?r.duration:null});
   }
-  // Calendar charts are useful for short periods and a chosen month; the
-  // all-time overview intentionally hides the redundant calendar chart.
-  if(analyticsPeriod!=='all'){
-    const daily=analyticsCard('Без света по дням');
-    analyticsChart(daily,'daily',days,{minWidth:days.length>7?days.length*44:0,showMissing:true});
-  }
+  const daily=analyticsCard('Без света по дням');
+  analyticsChart(daily,'daily',days,{minWidth:days.length>7?days.length*44:0,showMissing:true});
   if(totalMin>0){
     const hours=analyticsCard('Без света по времени суток');
     analyticsChart(hours,'hours',byHour.map((v,i)=>({
       key:String(i), label:pad(i*2), detail:pad(i*2)+':00 – '+(i===11?'24:00':pad(i*2+2)+':00'),value:v
     })));
   }
-  if(analyticsPeriod!=='7' && (days.length>7||analyticsPeriod==='month'||analyticsPeriod==='all')){
-    const weekdays=analyticsCard('Среднее без света по дням недели');
-    analyticsChart(weekdays,'weekdays',[1,2,3,4,5,6,0].map(i=>({
-      key:String(i),label:WD_SHORT[i],detail:WD_LONG[i],
-      value:weekdayCounts[i]?byWd[i]/weekdayCounts[i]:null
-    })),{showMissing:true});
-  }
+  const weekdays=analyticsCard('Среднее без света по дням недели');
+  analyticsChart(weekdays,'weekdays',[1,2,3,4,5,6,0].map(i=>({
+    key:String(i),label:WD_SHORT[i],detail:WD_LONG[i],
+    value:weekdayCounts[i]?byWd[i]/weekdayCounts[i]:null
+  })),{showMissing:true});
 
   if(data.length){
 
@@ -1838,7 +1807,7 @@ function renderAnalytics(resetScroll=false) {
   }
   analyticsPage.scrollTop=scrollTop;
   analyticsPage.querySelectorAll('.chart-scroll').forEach(el=>{
-    el.scrollLeft=offsets[el.dataset.chart] ?? (el.dataset.chart==='daily'&&analyticsPeriod!=='month'?el.scrollWidth:0);
+    el.scrollLeft=offsets[el.dataset.chart] ?? 0;
   });
 }
 
@@ -1864,7 +1833,9 @@ function receivePowerData(result) {
   saveCache();
   updateBlurState();
   render();
-  if(analyticsMode && !analyticsArchiveError) loadAnalyticsArchive();
+  // Begin fetching immediately on the first successful live-data response,
+  // even while the dashboard is open. Later refreshes reuse completed days.
+  if(!analyticsArchiveError) loadAnalyticsArchive();
   if(selectedDateKey && dateKeyToDayStart(selectedDateKey)<dayFor(0,result.now).dayStart &&
     !historicalDays.has(selectedDateKey) && !historicalErrors.has(selectedDateKey))
     loadSelectedHistoricalDay(selectedDateKey);
