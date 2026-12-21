@@ -694,8 +694,10 @@ body.analytics-mode main.is-loading #statusBox::after { opacity: 0; }
 .analytics-month-picker select:disabled { opacity:.55; cursor:default; }
 .analytics-loading { position:relative; }
 .analytics-skeleton { display:grid; gap:12px; filter:blur(7px) saturate(.85); opacity:.5; }
-.analytics-skeleton .loading-kpis { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-.analytics-skeleton .loading-kpis i { height:64px; border-radius:13px; background:#d8d8dc; }
+ .analytics-skeleton .loading-share { display:flex; justify-content:center; align-items:center; gap:24px; }
+.analytics-skeleton .loading-share > i { width:120px; max-width:45%; aspect-ratio:1; border-radius:50%; background:#d1d1d5; }
+.analytics-skeleton .loading-labels { width:105px; display:grid; gap:15px; }
+.analytics-skeleton .loading-labels i { height:28px; border-radius:7px; background:#d8d8dc; }
 .analytics-skeleton .loading-bars { height:120px; display:flex; gap:9px; align-items:flex-end; padding:8px; }
 .analytics-skeleton .loading-bars i { flex:1; background:#c3c3c8; border-radius:5px 5px 1px 1px; }
 
@@ -703,12 +705,29 @@ body.analytics-mode main.is-loading #statusBox::after { opacity: 0; }
 .analytics-range, .analytics-footnote { font-size: 11px; color: var(--muted); line-height: 1.45; }
 .analytics-card h3 { font-size: 17px; font-weight: 720; letter-spacing: -.3px; }
 .analytics-sub { color: var(--muted); font-size: 12px; margin: 3px 0 15px; }
-.analytics-summary { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
-.analytics-kpi { background: #f6f6f8; border-radius: 13px; padding: 13px; min-width: 0; }
-.analytics-kpi .summary-value { color: #272830; font-size: clamp(19px, 4.3vw, 29px); font-weight: 760; letter-spacing: -.8px; line-height: 1.2; overflow-wrap: anywhere; }
-.analytics-kpi .summary-label { color: #646672; font-size: 11px; margin-top: 5px; }
-.analytics-kpi:first-child { background: #e8e8eb; }
-.analytics-kpi:first-child .summary-value { color: #202024; }
+/* Energy balance, available for all three analytics levels. */
+.analytics-balance {
+  display:grid; grid-template-columns: minmax(105px, 158px) minmax(0, 175px);
+  align-items:center; justify-content:center; gap:clamp(14px,4vw,28px);
+  max-width:410px; margin:4px auto 2px;
+}
+.balance-pie {
+  aspect-ratio:1; width:100%; border-radius:50%;
+  background:conic-gradient(var(--track) 0 var(--light-share),var(--off) var(--light-share) 100%);
+}
+.balance-labels { display:grid; gap:14px; min-width:0; }
+.balance-item { display:grid; grid-template-columns:12px minmax(0,1fr); column-gap:8px; align-items:center; min-width:0; }
+.balance-dot { width:11px; height:11px; border-radius:50%; background:var(--track); }
+.balance-dot.off { background:var(--off); }
+.balance-name { font-size:12px; font-weight:600; color:var(--muted); }
+.balance-percent {
+  grid-column:2; font-size:clamp(23px,5.6vw,32px); font-weight:760;
+  letter-spacing:-1px; line-height:1.15; color:#25262c; white-space:nowrap;
+}
+@media (max-width:360px){
+  .analytics-balance { grid-template-columns:minmax(90px,1fr) minmax(108px,1fr); gap:12px; }
+  .balance-percent { font-size:23px; }
+}
 
 .chart-frame { display: grid; grid-template-columns: 42px minmax(0,1fr); gap: 8px; }
 .chart-y { position: relative; height: 174px; font-size: 10px; color: #56565c; }
@@ -757,7 +776,6 @@ body.analytics-mode main.is-loading #statusBox::after { opacity: 0; }
 }
 @media (max-width: 390px) {
   .analytics-card { padding: 13px; }
-  .analytics-kpi { padding: 10px; }
   .chart-labels span { font-size: 9px; }
   .chart-y { font-size: 9px; }
   .chart-readout-value { font-size: 13px; }
@@ -1668,8 +1686,8 @@ function analyticsMerge(list) {
   }
   return result;
 }
-function analyticsData() {
-  const {limit,from,to}=analyticsBounds();
+function analyticsData(bounds=analyticsBounds()) {
+  const {limit,from,to}=bounds;
   const coverage = new Map(), spans=[];
   if(analyticsDatabaseEmpty) return {limit,coverage,outages:[]};
   const first=Number.isFinite(analyticsFirstRecord)?analyticsFirstRecord:-Infinity;
@@ -1687,6 +1705,37 @@ function analyticsData() {
     }
   }
   return {limit,coverage,outages:analyticsMerge(spans)};
+}
+
+function analyticsPowerBalance(data){
+  const totalMs=[...data.coverage.values()].flat().reduce((sum,span)=>sum+Math.max(0,span.end-span.start),0);
+  if(!totalMs) return null;
+  const offMs=Math.min(totalMs,Math.max(0,data.outages.reduce((sum,o)=>sum+Math.max(0,o.end-o.start),0)));
+  const offShare=100*offMs/totalMs;
+  const offPercent=Math.round(offShare*10)/10;
+  return {lightShare:100-offShare,lightPercent:100-offPercent,offPercent};
+}
+function analyticsBalanceCard(data){
+  const balance=analyticsPowerBalance(data);
+  if(!balance) return;
+  const card=analyticsCard('Сводка');
+  const layout=analyticsNode('div','analytics-balance');
+  const pie=analyticsNode('div','balance-pie');
+  pie.style.setProperty('--light-share',balance.lightShare+'%');
+  pie.setAttribute('aria-hidden','true');
+  const labels=analyticsNode('div','balance-labels');
+  const format=v=>v.toLocaleString('ru-RU',{maximumFractionDigits:1})+'%';
+  for(const [name,percent,isOff] of [
+    ['Со светом',balance.lightPercent,false],['Без света',balance.offPercent,true]
+  ]){
+    const item=analyticsNode('div','balance-item');
+    const dot=analyticsNode('i','balance-dot'+(isOff?' off':''));
+    dot.setAttribute('aria-hidden','true');
+    item.append(dot,analyticsNode('span','balance-name',name),analyticsNode('span','balance-percent',format(percent)));
+    labels.append(item);
+  }
+  layout.append(pie,labels);
+  card.append(layout);
 }
 
 function analyticsAxis(max, metric) {
@@ -1824,13 +1873,15 @@ function analyticsLoadingCard(){
   analyticsPage.append(card);
   const skeleton=analyticsNode('div','analytics-skeleton');
   skeleton.setAttribute('aria-hidden','true');
-  const kpis=analyticsNode('div','loading-kpis');
-  kpis.append(analyticsNode('i',''),analyticsNode('i',''));
+  const share=analyticsNode('div','loading-share');
+  const labels=analyticsNode('div','loading-labels');
+  labels.append(analyticsNode('i',''),analyticsNode('i',''));
+  share.append(analyticsNode('i',''),labels);
   const bars=analyticsNode('div','loading-bars');
   [42,75,55,95,34,85,60].forEach(v=>{
     const bar=analyticsNode('i',''); bar.style.height=v+'%'; bars.append(bar);
   });
-  skeleton.append(kpis,bars);card.append(skeleton);
+  skeleton.append(share,bars);card.append(skeleton);
 }
 function renderAnalytics(resetScroll=false) {
   if (!analyticsPage) return;
@@ -1865,6 +1916,12 @@ function renderAnalytics(resetScroll=false) {
     return;
   }
 
+  const observed=analyticsData(bounds);
+  if(!observed.coverage.size){
+    analyticsCard('Нет данных').append(analyticsNode('p','analytics-empty','За выбранный период записей нет.'));
+    return;
+  }
+  analyticsBalanceCard(observed);
   if(bounds.level!=='days'){
     const rows=analyticsAggregateRows(bounds);
     const yearly=bounds.level==='years';
@@ -1875,15 +1932,10 @@ function renderAnalytics(resetScroll=false) {
     return;
   }
 
-  const {coverage,outages:all}=analyticsData();
+  const {coverage,outages:all}=observed;
   const periodStart=Math.max(dateKeyToDayStart(from),analyticsFirstRecord??-Infinity);
   const data=all.map(o=>({...o,start:Math.max(o.start,periodStart),end:Math.min(o.end,limit)})).filter(o=>o.end>o.start);
   data.forEach(o=>o.dur=(o.end-o.start)/60000);
-  if(!coverage.size){
-    analyticsCard('Нет данных').append(analyticsNode('p','analytics-empty','За выбранный период записей нет.'));
-    return;
-  }
-
 
   const byDay=new Map(), byHour=Array(12).fill(0), byWd=Array(7).fill(0);
   function dayRecord(key){
@@ -1917,17 +1969,6 @@ function renderAnalytics(resetScroll=false) {
     weekdayCounts[wd]++;
   }
   const totalMin=data.reduce((s,o)=>s+o.dur,0);
-  const summary=analyticsCard('Сводка');
-  const kpis=analyticsNode('div','analytics-summary');
-  [
-    [fmtDur(totalMin),'Без света'],
-    [fmtDur(data.length?totalMin/data.length:0),'Средняя длительность']
-  ].forEach(([v,l])=>{
-    const box=analyticsNode('div','analytics-kpi');
-    box.append(analyticsNode('div','summary-value',v),analyticsNode('div','summary-label',l));
-    kpis.append(box);
-  });
-  summary.append(kpis);
 
   const days=[];
   for(let k=from;k<=to;k=addCalendarDays(k,1)){
